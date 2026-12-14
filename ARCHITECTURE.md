@@ -1370,7 +1370,7 @@ optional HIBP check (`PASSWORD_BREACH_CHECK`, off by default; the k-anonymity ra
 | `POST /api/me/tokens` | user *(re-auth)* | `{name, expires_in_days?: 30\|90\|365\|"never", can_log?: bool = false, can_prefs?: bool = false, family?: "assistant"\|"device" = "assistant", kind?: "shortcut"\|"app"}` → 201 TokenItem + `token` (the only time it is sent); `can_log` adds the scope `assistant:log` (save food and recipes) and `can_prefs` the scope `assistant:prefs` (remember tastes: `set_food_preference`), two separate choices, neither giving the other (both give `assistant:read`); both are a 400 for a device token. A device token's `kind` is `shortcut` (default: the one scope `body:write`) or `app` (`body:write` and `app:add`, note 38 §5.5); `kind` is a 400 for an assistant token; 409 that family's switch is off, 400 five active **in that family**, 429 after 20 in an hour (both families together) |
 | `DELETE /api/me/tokens/{id}` | user | → 204 (also while the switch is off; an ended token: no change); 404 if not yours |
 | `DELETE /api/me/tokens/{id}/body-rows` | user | "Delete what it sent": → `{deleted: {weights, readings}}` after deleting every weight and reading the person's **device** token `id` sent (`api_token_id`), nothing else; for an app token also `{entries, labs, symptoms, foods}`: the rows its receipts say it added (`app_sync_rows`, `added = 1`), and its own foods that nothing of the person's uses any more; works for a revoked or expired token still listed; audit `body.token_rows_deleted`; 404 if not yours, not a device token or already purged |
-| `GET /api/me/export.zip` | user *(re-auth)* | → `application/zip` (`Content-Disposition: attachment; filename="kidney-health-<username>-<date>.zip"`, `Cache-Control: no-store`) with `export.json`, `log.csv`, `foods.csv`, `meals.csv`, `labs.csv`, `symptoms.csv`, `weights.csv`, `blood_pressure.csv`, `README.txt`; no passwords, sessions or keys |
+| `GET /api/me/export.zip` | user *(re-auth)* | → `application/zip` (`Content-Disposition: attachment; filename="kidney-health-<username>-<date>.zip"`, `Cache-Control: no-store`) with `export.json`, `log.csv`, `foods.csv`, `meals.csv`, `labs.csv`, `symptoms.csv`, `weights.csv`, `blood_pressure.csv`, `activity.csv`, `workouts.csv`, `pantry.csv`, `README.txt`; no passwords, sessions or keys |
 | `POST /api/me/import?dry_run=&merge=&replace_profile=` | user *(re-auth)* | body: the `export.json` file as `application/json` (up to `MAX_IMPORT_BYTES`, 16 MiB, for this path only) → the report below; 400 the file is refused (naming the record kind and position), 409 the account has data and `merge` was not set, 413 too large, 415 not JSON, 429 after 20 in an hour. See "Import of `export.json`" |
 
 ```json
@@ -6355,7 +6355,10 @@ iPhone app. `docs/kitchen-scale.md` is the guide; the protocol details are from 
 * **Steadiness is the page's.** `js/engine/scale.js` (`KH.scaleEngine.steady(recent)`): at least 3 readings in the last
   1200 ms spanning 800 ms, the newest at most 700 ms old, all within 0.3 g or 0.2 % of the weight. The value is their median.
   The scale has no reliable steady flag, so the server and Swift only pass readings on. `fillable` refuses under 0.5 g.
-* **Server** (`app/scale/`). `KITCHEN_SCALE_URL` (env only, `ws://`, checked at start) names the scale. `hub.Hub` holds one
+* **Server** (`app/scale/`). `KITCHEN_SCALE_URL` (env only, checked at start) names the scale: `ws://` is a Half Decent
+  Scale, `http://` (the address only) a home-made ESPHome scale (`deploy/esphome/kitchen-scale.yaml`). For ESPHome,
+  `esphome.EventStream` reads `GET /events` and passes on `state` events for the `Weight` sensor, and a tare is a separate
+  `POST /button/Tare/press` (`/button/tare/press` before ESPHome 2025). It has the WebSocket's shape, so the hub is the same. `hub.Hub` holds one
   WebSocket while anyone looked in the last 30 s (`GET /api/scale?live=true`), keeps readings in memory for 2 s, drops a
   connection that is silent for 5 s, retries after 2, 5, then 10 s, and sends `{"command":"rate","value":"10k"}` once after
   connecting. One process (uvicorn without `--workers`) makes memory enough. Nothing is written to the database or to disk.
@@ -6427,7 +6430,60 @@ What is in the cupboard, fridge and freezer, so Make it can take what a meal use
   shopping list link's switch (`lists.sync_enabled`) and address rules (`LIST_SYNC_ALLOWED_HOSTS`, the checked transport, no
   redirects). Keys are write-only, sealed with purpose `pantry-link`. **Bring in from Grocy** adds or updates one item per Grocy
   product; `POST /api/pantry/use` also consumes the grams in Grocy for products Grocy counts by weight, after the pantry here has
-  changed and without undoing it when Grocy fails. **Mark on hand in Tandoor** sets `food_onhand` by exact name. The demo and the
-  iPhone app answer as a server with the switch off.
-* **Not yet**: the pantry is not synced between the iPhone app and the server, and not in the export.
+  changed and without undoing it when Grocy fails. **Mark on hand in Tandoor** sets `food_onhand` by exact name. The demo, and
+  the iPhone app with no server, answer as a server with the switch off.
+* **The iPhone app** (`js/mock/pantry.js`). Paired both ways with a server whose `GET /push/v1/about` says `services.pantry`, the
+  phone's pantry is the server's, through the gateway: one list, never two. The phone's own items are sent there once, then
+  removed from the phone. Food ids differ between the two, so a food is named by its name: the server's `food_name` finds the
+  food on the phone (`serverApi.foodHere`), and a phone food is found on the server by its exact name and brand
+  (`GET /api/foods`). An item whose food is not found is kept without it, and a used food the server does not know is `missing`.
+  Offline, the pantry says the server cannot be reached; it never shows a stale copy. Grocy and Tandoor are used from the phone
+  (`services.pantry_links`), and set up only in the web app (`setup_here: false`), so no key moves.
+* **Set up from a photo** (note 41 §8; `POST /api/vision/pantry`, `app/vision.py`, `features.prepare_pantry_photo`). Local AI
+  only: `routing.resolve_local_photo` picks the shared provider holding the role `local`, pinned to the private network, whatever
+  the photos route says, and never a person's own provider or a fallback. It follows the photos switch and the `photos` consent
+  (the consent route accepts that host for photos too). `GET /api/ai/status` says `features.pantry_photo`. The answer lists foods
+  seen with up to three of the person's own foods each; nothing is saved and the activity row keeps no content. The Pantry sheet
+  walks through the ticked items one at a time. **Read a barcode photo** decodes on the device (`KH.scan.decodeFile`).
+* **Export and import** (note 41 §4). `export.json` → `pantry` (the items as stored, oldest first, without `user_id`, with
+  `food_name`; their foods are in `custom_foods`, `linked_foods` or `builtin_foods`) and `pantry_links` (`[{app, base_url}]` only,
+  never a key), and the archive gains `pantry.csv` (formula-escaped). The import (`ImportPantryItem`, `Importer.import_pantry`)
+  checks each item like `POST /api/pantry`, maps its food through `food_map` (an unmatched food keeps the item without it, listed
+  under `skipped`), leaves out an item already here on merge (same name, food, place, amounts, date and barcode) and skips the rest
+  when the pantry is full. `link_app`, `link_id` and `link_unit` are never kept: the Grocy link is not moved, and stock must never
+  be taken out of one Grocy with another's product id. `pantry_links` is in `SKIPPED_SECTIONS`. Twins: `js/mock/export.js`,
+  `js/mock/import.js` (`tests/data/export_vectors.json`, `tests/data/import_vectors.json`).
+* **A photo in the iPhone app** (`js/mock/ai.js`). Paired both ways, the photo goes through the gateway to the server's own
+  `POST /api/vision/pantry`, and only there: never to the person's own AI key and never to Apple's model, so the local-only rule
+  holds on the phone too. **Add from a photo** shows exactly when the server's `GET /api/ai/status` says `features.pantry_photo`
+  (and "Use only this iPhone's AI" is off). The consent question is the server's, answered through the gateway. Each matching
+  food is the server's; the phone names it by its own food of the same name and brand, and leaves out one it does not have.
+* **Not yet**: the demo and the iPhone app with no server do not offer setting up from a photo.
+
+## Meals from recipe apps (design note 42)
+
+Saved recipes from the person's own Mealie, Tandoor, KitchenOwl or Grocy, brought into Make it as saved meals.
+
+* **Links** (`app/recipe_apps.py`, `/api/recipe-apps`). No new link and no new key. Mealie and KitchenOwl are read with the
+  shopping list link (`list_sync`), Tandoor with the pantry link (`pantry_links`), Grocy with the pantry link if there is one,
+  else the shopping list link. Same switch (`lists.sync_enabled`), same checked transport and address rules. While the switch is
+  off, `GET /api/recipe-apps` answers `enabled: false` and every other route is 404. No link for an app is 404.
+* **Routes.** `GET /api/recipe-apps`: the apps the person can read, or `help` that says where to link one.
+  `GET /api/recipe-apps/{app}/recipes?q=`: at most 50 recipes by name, `more` when there are others; a failure of the app is a
+  short code in a 200. `GET /api/recipe-apps/{app}/recipes/{id}`: the recipe as recipe import's draft (`draft_of_lines` in
+  `app/recipe_import/api.py`, the same `match_line`), plus `app` and `app_name`; a failure of the app is 422 with its code. Both
+  reads share the limit `recipe_app` (120 an hour). Nothing is written: the person saves with `POST /api/meals`.
+* **Amounts** (`line_of`). A weight is turned into grams (g, kg, oz, lb and German names); a volume or count unit the recipe
+  parser reads is kept; any other unit leaves the amount for the person. An ingredient with no food is read as a pasted line.
+  Grocy keeps an ingredient's amount in the product's stock unit unless it is counted in single units.
+* **Screens.** Make it's menu shows **Bring in a recipe from <app>** for each app (`js/views/make.js`), then a list with a search
+  box, then recipe import's check screen (`KH.recipeImportView.openDraft` in `js/views/recipe_import.js`). The demo, and the
+  iPhone app with no server, answer as a server with the switch off (`js/mock/pantry.js`, `tests/data/pantry_vectors.json`).
+  Recipe pictures are not shown.
+* **The iPhone app** (`js/mock/pantry.js`). Paired both ways with a server whose `GET /push/v1/about` says `services.recipe_apps`,
+  the apps, the list and the search are the server's, through the gateway. The server's draft names the server's foods, whose ids
+  differ on the phone, so the phone keeps the recipe's name, servings, steps and each line's words, amount and unit, and matches
+  every line again with its own foods (`_importDraftOfLines`, the twin of `draft_of_lines`). No server food id reaches the phone:
+  saving is the phone's own `POST /api/meals`, which then syncs, and a line with no food on the phone is left for the person to
+  search. The links are set up in the web app only, so no key moves.
 

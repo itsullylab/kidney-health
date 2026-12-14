@@ -7,8 +7,45 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ## Unreleased
 
+## 0.27.0 — 2026-12-11
+
+Make it, a pantry, and a kitchen scale that fills in the grams.
+
+### Upgrading from 0.26 (read this first)
+
+* Back up first (`podman exec kidney-health python -m app.admin backup /data/before-0.27.0.db`). Schema steps 40 and 41 run at
+  the first start. They add tables for a saved meal's photo and order, and for the pantry. Nothing that is there changes.
+* New optional settings: `KITCHEN_SCALE_URL` for a Wi-Fi kitchen scale ([docs/kitchen-scale.md](docs/kitchen-scale.md)). The
+  Grocy, Tandoor and recipe app links use the shopping list switch and `LIST_SYNC_ALLOWED_HOSTS` you may already have.
+* Setting up the pantry from a photo needs a local AI on your own network that can read photos. It never uses a cloud AI.
+* Pull `:0.27`, or change a pinned tag to `0.27.0`, and restart.
+
+### Known limitations
+
+* The kitchen scale has not been tried with a real scale yet, nor the ESPHome build on real hardware.
+* The links to Grocy, Tandoor, Mealie and KitchenOwl were built from each project's source and checked against fakes, not
+  against running copies of those apps.
+
 ### Added
 
+* **Your pantry is in your data export.** **Export my data** now holds your pantry, and **Import from a file** brings it back
+  on another server. Grocy and Tandoor keys are never in the file; link those apps again after a move.
+* **Meals from your recipe app.** If your shopping list or pantry is linked to Mealie, Tandoor, KitchenOwl or Grocy, the **Make
+  it** menu shows **Bring in a recipe** from it. Pick a recipe, check the food the app chose for each ingredient, and save it as a
+  meal. Weights are turned into grams; an amount the app cannot read is left for you to type. Design note 42.
+* **Set up the pantry from a photo.** **Add from a photo** in the Pantry lists the foods on a shelf, in the fridge or in the
+  freezer. Tick what to add, then go through each one: tap the food it is, check the packs, weigh an open one. The photo goes
+  only to the AI on your own network, never to a cloud AI, and is not kept. Medicines are left out. **Read a barcode photo** on
+  an item reads the barcode on your device.
+* **The iPhone app reads pantry photos and recipe apps through your server.** Paired with a server, **Add from a photo** in the
+  Pantry sends the photo to your server's own AI on your network, and nowhere else. **Bring in a recipe** in **Make it** reads
+  your Mealie, Tandoor, KitchenOwl or Grocy through the server, and you pick the foods on your phone.
+* **The iPhone app uses your server's pantry.** Paired with a server, the phone and the web app share one pantry. Items added on
+  the phone before pairing move to the server. **Bring in from Grocy** and **Mark on hand in Tandoor** work from the phone too;
+  the links are set up in the web app.
+* **Build your own Wi-Fi kitchen scale.** Rebuild a cheap kitchen scale with an ESP32, an HX711 and a small screen, flash it
+  with ESPHome using `deploy/esphome/kitchen-scale.yaml`, and set `KITCHEN_SCALE_URL=http://<its address>`. It weighs as much as
+  the scale did, often 5 kg, and works like the Half Decent Scale in the app ([docs/kitchen-scale.md](docs/kitchen-scale.md)).
 * **Pantry.** **Pantry** on the Add tab lists what is in your cupboard, fridge and freezer: packs, grams in the open pack and
   best-before dates. With a kitchen scale, **Weigh it** fills in what is left in an open pack. When you finish **Make it**, the
   grams you used come out of stock. If your admin allows links to your own apps, the pantry can bring your stock in from
@@ -27,6 +64,11 @@ the API. Security fixes are released as patch versions of the newest minor versi
   The server connects only while someone is weighing and keeps no readings. The demo has a pretend scale. Not yet checked
   with a real scale.
 * Grams now take a tenth of a gram, in the entry sheet and when you edit an entry.
+
+### Fixed
+
+* Some screens showed the word "null" where a line was missing: the recipe check screen, a label or plate photo with no
+  warnings, Weight and blood pressure, suggested targets, the AI provider form, the USDA settings and a chart's tooltip.
 
 ## 0.26.4 — 2026-12-07
 

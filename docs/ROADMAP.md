@@ -3,7 +3,7 @@
 One line per item, with the specification that defers it (the design notes are in
 [`docs/dev/research/`](dev/research/)). Items leave this list when they ship (move them to
 [CHANGELOG.md](../CHANGELOG.md)) or when the owner drops them. Each feature owner appends to its own
-section. Last reviewed for the v0.26.4 release (2026-12-07).
+section. Last reviewed for the v0.27.0 release (2026-12-11).
 
 ## First: daily logging you can trust (the owner, 2026-10-29)
 
@@ -158,9 +158,10 @@ Added 2026-10-07 after comparing similar projects (for example Kidney Advisor, a
   * **Mac, later if wanted: a few days to a week more.** A Mac app with Mac menus and windows.
 * **Make it, and a pantry (the owner's, 2026-12-09; [note 40](dev/research/40-make-it.md)).** Part 1 is built: saved meals as a
   menu with pictures, made one ingredient at a time with the scale, logged with what was actually put in. Part 2 is built: the
-  pantry in the app, linked to Grocy and Tandoor if wanted ([note 41](dev/research/41-pantry.md)). Next: setting up the
-  pantry from a photo (local AI only), then a barcode or a weight for each item; and meals from Mealie, Tandoor, KitchenOwl and
-  Grocy recipes in the menu.
+  pantry in the app, linked to Grocy and Tandoor if wanted ([note 41](dev/research/41-pantry.md)). Part 3 is built: setting up
+  the pantry from a photo, local AI only, then a barcode or a weight for each item. Part 4 is built: meals from Mealie, Tandoor,
+  KitchenOwl and Grocy recipes in the menu, each ingredient checked ([note 42](dev/research/42-recipe-apps.md)). All four parts
+  are in 0.27.0. Still to try: the links against running copies of those apps.
 * **A kitchen scale that fills in the grams (the owner's, 2026-12-08).** You weigh the food, the app shows the live weight, and you
   tap to use it. Exact grams make potassium, phosphate and carbohydrate counts more accurate. Both apps need it
   ([two-apps.md](dev/two-apps.md)).
@@ -200,6 +201,8 @@ Added 2026-10-07 after comparing similar projects (for example Kidney Advisor, a
       * **It is open hardware.** The maker says its case, circuit board and firmware are all open, and offers STL files to
         print the case. Its firmware is GPL 3. We write our own code from the published description and copy none of
         theirs, because this project's licence is different.
+    * **Built (2026-12-10): a rebuilt kitchen scale running ESPHome** (`deploy/esphome/kitchen-scale.yaml`, read by the
+      server from `/events`). The owner asked for one that weighs more than 2 kg. Not yet tried on a real build.
     * **Home-made Wi-Fi scale, for people who build their own:** a kitchen scale's load cell with an HX711 amplifier and an
       ESP32 board running ESPHome sends its weight to the server on the home network. It uses a device token that may only
       send scale readings. Well built and calibrated, these reach about plus or minus 1 g. They need a few minutes to warm up,

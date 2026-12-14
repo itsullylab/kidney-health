@@ -7,7 +7,7 @@ applies_to: [all]
 status: draft
 reviewed_by: ""
 reviewed_on: null
-last_checked: 2026-12-07
+last_checked: 2026-12-10
 fact_checked: 2026-10-05
 sources: [ARCH, FDC, FDC-API, FDA-label, DG38, NOTE02, NOTE03, NOTE06, A26-6]
 ---
@@ -56,7 +56,8 @@ scale** shows under **Grams**.
 3. Add the food. When the weight holds still, the grams fill in by themselves and the servings follow.
 4. Check the amount, then add the food as usual. Nothing is saved until you do.
 
-The app supports the Half Decent Scale, which weighs up to 2 kg. Everyone in the household can use one Wi-Fi scale. While you
+The app supports the Half Decent Scale, which weighs up to 2 kg, and a home-made Wi-Fi scale: a cheap kitchen scale rebuilt
+with ESPHome, which weighs as much as the scale did. Everyone in the household can use one Wi-Fi scale. While you
 weigh, the others see your name and can tap **Take over** if you forgot to finish. Tap **Done** when you have finished, so the
 next person can use it. Weights are not kept anywhere: the app only reads the scale while the panel is open.
 
@@ -81,6 +82,22 @@ If you make the same breakfast or smoothie most days, save it once as a meal, th
 To use your own picture, open the meal and tap **Add a photo**. The app makes the photo smaller and removes the location and
 camera details before it is saved.
 
+### Bring in a recipe from your recipe app
+
+If you keep recipes in **Mealie**, **Tandoor**, **KitchenOwl** or **Grocy**, and your shopping list or pantry is linked to that
+app, the **Make it** menu shows **Bring in a recipe from** your app.
+
+1. Tap it. Your recipes show in a list. Type in the search box to find one.
+2. Tap a recipe. The app matches each ingredient to a food in your list and works out the amount where it can.
+3. Check every line. Choose another food if the match is wrong, type the amount if it is empty, or leave a line out.
+4. Tap **Save recipe**. It is now a saved meal and shows in the **Make it** menu.
+
+Nothing is saved until you tap **Save recipe**, and nothing is changed in your recipe app. The numbers are estimates: they come
+from the app's own food list, not from your recipe app.
+
+In the iPhone app paired with your server, this works too once you have linked your recipe app in the web app. Your server reads
+the recipe, and the phone matches each ingredient to a food on your phone. With no server, the button does not show.
+
 ## Keep track of your pantry
 
 **Pantry** on the **Add** tab lists what is in your cupboard, fridge and freezer.
@@ -93,7 +110,8 @@ camera details before it is saved.
 
 When you finish **Make it**, leave **Take it out of the pantry** ticked. After you tap **Log it**, the grams you used come out of
 stock: from the open pack first, then from the pack with the soonest best-before date. The pantry is a count of what is on your
-shelf. It does not change any nutrition number.
+shelf. It does not change any nutrition number. Your pantry is in **Export my data**, and comes back with **Import from a file**
+([Take your data with you](privacy.md#take-your-data-with-you)).
 
 If your server's admin allows links to your own apps, the pantry can also work with **Grocy** and **Tandoor**. Tap **Link Grocy
 or Tandoor** and enter the app's address and key.
@@ -104,6 +122,28 @@ or Tandoor** and enter the app's address and key.
   shopping list leaves out what you have.
 
 Only item names and amounts are sent. The key is kept locked on the server and never shown again.
+
+### Set up the pantry from a photo
+
+If your server has its own AI on your home network that can read photos, the Pantry has **Add from a photo**.
+
+1. Say whether the photo is of the cupboard, the fridge or the freezer, and take a photo of one shelf.
+2. Tap **Read the photo**. The first time, the app asks if you agree to send photos to your own AI.
+3. Tick the things you want to add. Each one then opens in turn. Tap the food it is, check the number of packs, and weigh an
+   open one. Tap **Add and next**, or **Skip**.
+
+The photo goes only to the AI on your own network, never to a cloud AI, because a shelf can show a medicine label with your
+name on it. Medicines are left out. The photo is not kept, and nothing is added until you tap.
+
+**Read a barcode photo** on any item reads the barcode on your device. That photo is not sent anywhere.
+
+In the iPhone app paired with your server, the pantry is the one on your server, so the phone and the web app show the same
+list. Things you added on the phone before pairing are moved there. Grocy and Tandoor work from the phone too, once you have
+linked them in the web app. With no server, the pantry stays on your phone.
+
+**Add from a photo** shows in the iPhone app when it is paired with a server that offers it. The photo goes to your server's AI on
+your network, and nowhere else: not to your own AI key, and not to the iPhone's own AI. With no server, there is no **Add from a
+photo**.
 
 ## Change or delete an entry
 
