@@ -19,6 +19,10 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ### Changed
 
+* **Connecting the iPhone app is one press.** Settings → Account → Your data → Phone shortcuts has **Connect the iPhone app**.
+  It makes the token and shows a QR code with this server's address and the token, so there is nothing to type. It is a token
+  both ways when the server allows that. Making a token for the iPhone app no longer asks for your password again. A
+  Shortcut token and an assistant token still do.
 * **Profile shows when changes are not saved.** After you type in Profile or press **Suggest targets**, the **Save profile**
   button stays in view with the line "Your changes are not saved yet." Leaving Profile and coming back keeps what you typed.
   Before, it was put back to the saved values without a word.
