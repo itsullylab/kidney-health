@@ -8,8 +8,12 @@
      1. the paired server's Wi-Fi scale, through the gateway (js/mock/server_api.js), when the server has one: the household's;
      2. else this iPhone's own Bluetooth (ios/KidneyHealth/Phone/KitchenScale.swift), through the bridge kinds scaleStatus,
         scaleRead, scaleTare and scaleStop: when there is no server, the server cannot be reached, or the server's scale says
-        it cannot reach the scale (for example away from home, with the scale in the bag). The phone's own scale must be on.
-     Which one is chosen when the entry sheet asks GET /api/scale (without ?live), and kept while the panel is open.
+        it cannot reach the scale (for example away from home, with the scale in the bag). It needs no switch; iOS asks for
+        Bluetooth the first time the person taps Use the kitchen scale.
+     Which one is chosen when the entry sheet asks GET /api/scale (without ?live), and kept while the panel is open. A choice of
+     the server is kept for 5 minutes; a choice of the phone is asked again each time the panel opens. While the phone's own
+     scale is still connecting after 8 seconds, the server is asked again, every 8 seconds: a scale the bridge already holds
+     never answers the phone, and the server's scale may be back.
    Nothing here is kept: js/mock/persist.js does not save after these routes, and the state is in this closure, not the account. */
 (() => {
   'use strict';
@@ -18,6 +22,7 @@
   if (!M) return;
   const DEVICE = !!(KH.flags && KH.flags.DEVICE);
   const SERVER_TTL_MS = 5 * 60 * 1000;
+  const PHONE_STUCK_MS = 8000;
 
   // ---- the demo's pretend scale ----
   const pretend = { since: null, offset: 0, held: false };
@@ -43,6 +48,7 @@
 
   // ---- the iPhone app ----
   let source = null; // { kind: 'server' | 'phone', at }
+  let phoneAsked = 0; // when a stuck phone scale last asked the server again
   async function bridge(kind) {
     let handler = null;
     try { handler = window.webkit.messageHandlers.bridge; } catch (e) { handler = null; }
@@ -59,13 +65,20 @@
     const res = await M.serverApi.call('GET', '/api/scale');
     return !res.error && !res.offline && res.status === 200 && !!(res.json && res.json.available);
   }
+  // The server's live scale when it answers and can reach the scale; else null.
+  async function serverScaleAnswers() {
+    if (!(await serverHasScale())) return null;
+    const res = await M.serverApi.call('GET', '/api/scale?live=true');
+    if (res.error || res.offline || res.status !== 200 || !res.json || res.json.state === 'unreachable') return null;
+    return res.json;
+  }
   async function choose(force) {
-    if (!force && source && Date.now() - source.at < SERVER_TTL_MS) return source.kind;
+    if (!force && source && source.kind === 'server' && Date.now() - source.at < SERVER_TTL_MS) return source.kind;
     let kind = null;
     if (await serverHasScale()) kind = 'server';
     else {
-      // The phone's own scale only once the person turned it on in Keys and services (reason 'off' until then); also when
-      // Bluetooth is not allowed, so the panel can say how to allow it.
+      // The phone's own scale, also when Bluetooth is not allowed, so the panel can say how to allow it. (An older app answers
+      // reason 'off' until its switch is turned on.)
       const status = await bridge('scaleStatus');
       if (status.ok && (status.available !== false || status.reason === 'not_allowed')) kind = 'phone';
     }
@@ -107,7 +120,18 @@
       return view;
     }
     if (!live) return { available: true, state: 'idle', grams: null, recent: [], holder: null, mine: true };
-    return phoneView(await bridge('scaleRead'));
+    const view = phoneView(await bridge('scaleRead'));
+    const now = Date.now();
+    if (view.state !== 'ready' && now - source.at >= PHONE_STUCK_MS && now - phoneAsked >= PHONE_STUCK_MS) {
+      phoneAsked = now;
+      const server = await serverScaleAnswers();
+      if (server) {
+        await bridge('scaleStop');
+        source = { kind: 'server', at: Date.now() };
+        return server;
+      }
+    }
+    return view;
   });
   M.route('POST', '/api/scale/claim', async function ({ body }) {
     if (!DEVICE) { pretend.held = true; return pretendView(); }
