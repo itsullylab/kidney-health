@@ -436,6 +436,15 @@ def test_the_server_api_bridge_carries_only_its_allow_list():
     assert ai.count("'/api/ai/read-lab-report-text") == 1 and "{ body: { text: body.text, page } }" in ai
 
 
+def test_allowing_health_shows_what_happened_under_the_button():
+    """Owner, 2026-12-17: the button "seems to do nothing". Apple shows its Health sheet only once; the note says so."""
+    view = CODE["KidneyHealth/ContentView.swift"]
+    button = view[view.index('Button("Allow weight and blood pressure")'):view.index('Text("Apple Health")')]
+    assert "if let note = model.healthNote" in button
+    model = CODE["KidneyHealth/SyncModel.swift"]
+    assert "healthNote = Self.healthNoteText(askedBefore: askedBefore, phone: phoneStatus)" in model
+
+
 def test_every_query_the_page_sends_to_the_servers_scale_is_on_the_iphones_list():
     """Owner, 2026-12-17: the paired iPhone said "The scale could not be reached". The page asked `/api/scale?live=true` (and
     `?scale=` with several scales) but the app's list carried the scale routes with no query, so it refused every read."""
