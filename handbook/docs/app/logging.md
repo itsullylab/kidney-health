@@ -62,7 +62,16 @@ small board beside it that passes the weight on, and with a lab scale that has a
 weigh, the others see your name and can tap **Take over** if you forgot to finish. Tap **Done** when you have finished, so the
 next person can use it. Weights are not kept anywhere: the app only reads the scale while the panel is open.
 
-The iPhone app also talks to a Bluetooth scale itself, with nothing to turn on. It works
+You can also type the amount in ounces or pounds under **Or in**. For a drink or anything else whose serving size gives a
+volume, such as milk at "1 cup (244 g)", you can also use mL, fl oz, cups, tablespoons and teaspoons. The app never guesses
+how much a cup of something weighs, so a food whose serving gives no volume only has ounces and pounds. Whatever you type
+fills in the grams, which is what is saved.
+
+If your household has more than one scale, the app tries each one when you open the scale and lists only the ones that
+answer. If only one answers, it goes straight to it. **Settings → Kitchen scales** shows your scales.
+
+The iPhone app also talks to a Bluetooth scale itself. If you have no scale, turn off **Use a Bluetooth scale with this
+iPhone** in **Settings → Kitchen scales**, and the scale button goes away. It works
 with a Half Decent Scale or an Arboleaf CK10A. If your server has a scale, the app uses that at home and talks to the scale
 directly when the server or its scale can't be reached, for example when you take the scale on a trip. The first
 time you use the scale, the iPhone asks to use Bluetooth. If you said no, allow it in the Settings
@@ -72,6 +81,9 @@ app under Kidney Health. The server owner's setup is in the repository's
 ## Make a saved meal step by step
 
 If you make the same breakfast or smoothie most days, save it once as a meal, then use **Make it** on the **Add** tab.
+
+If you keep a pantry in the app, the Make it menu starts with **You can make these now**: the meals you have every ingredient
+for. **Need some shopping** comes next, with the meals that need the fewest things first, and each says what it needs.
 
 1. Tap **Make it**. Your saved meals show as cards with pictures.
 2. Tap a meal. You see its ingredients in the order to add them: for a smoothie the liquid first and the ice last, for

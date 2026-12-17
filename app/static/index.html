@@ -1274,6 +1274,13 @@
       <div id="set-account-body" class="settings-body"></div>
     </section>
 
+    <!-- The kitchen scales (js/views/settings.js renderScales): the server's, by name, and in the iPhone app the switch for its
+         own Bluetooth. Shown when there is a scale or in the iPhone app. -->
+    <section class="card settings-section" id="set-scales" data-title="Kitchen scales" aria-labelledby="set-scales-h" hidden>
+      <h2 class="card-title" id="set-scales-h">Kitchen scales</h2>
+      <div id="set-scales-body" class="settings-body"></div>
+    </section>
+
     <section class="card settings-section" id="set-care" data-title="Care team" aria-labelledby="set-care-h" hidden>
       <h2 class="card-title" id="set-care-h">Care team</h2>
       <div id="set-care-section" class="settings-body"></div>
@@ -1471,6 +1478,15 @@
           <input id="entry-grams" type="number" inputmode="decimal" min="0" max="100000" step="0.1" placeholder="optional">
           <span class="hint" id="entry-grams-hint"></span>
           <button type="button" class="link-btn scale-open" id="entry-scale-open" hidden>Use the kitchen scale</button>
+        </div>
+        <!-- Another unit (js/engine/amount.js): fills in the grams; volume only when the food's serving gives one. -->
+        <div class="field" id="entry-amount-field">
+          <label for="entry-amount">Or in</label>
+          <div class="amount-row">
+            <input id="entry-amount" type="number" inputmode="decimal" min="0" max="100000" step="any" placeholder="amount">
+            <select id="entry-amount-unit" aria-label="Unit"></select>
+          </div>
+          <span class="hint" id="entry-amount-hint"></span>
         </div>
         <div class="field span-2 scale-panel" id="entry-scale" hidden>
           <div class="scale-weight" id="entry-scale-weight" aria-hidden="true">– g</div>
@@ -2722,6 +2738,7 @@
 <script src="js/engine/symptoms.js"></script>
 <script src="js/engine/body.js"></script>
 <script src="js/engine/scale.js"></script>
+<script src="js/engine/amount.js"></script>
 <script src="js/engine/make.js"></script>
 <script src="js/engine/pantry.js"></script>
 <script src="js/engine/batch.js"></script>

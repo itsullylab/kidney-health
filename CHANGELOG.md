@@ -9,6 +9,16 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ### Added
 
+* **Make it shows what you can make now.** With a pantry, the menu of saved meals starts with the ones you have everything
+  for, then the ones that need shopping, each saying what it needs.
+* **Ounces, pounds and cups.** When you add a food you can type the amount in oz or lb. Foods whose serving size gives a
+  volume, such as drinks, also take mL, fl oz, cups, tablespoons and teaspoons. The amount fills in the grams, which is still
+  what is saved.
+* **More than one kitchen scale.** A server can have up to 5 scales, each with a name, such as a plate scale and a soup scale
+  (`KITCHEN_SCALE_NAME`, `KITCHEN_SCALES`). When you open the scale, the app tries each one and lists only those that answer;
+  if one answers, it is used with no question. **Settings → Kitchen scales** lists them, and in the iPhone app has the switch
+  for its own Bluetooth.
+* **Keys and services and Apple Health are at the top of Settings** in the iPhone app.
 * **Food warnings for everyone.** In the general version of the app (Feed Me), food warnings no longer use kidney limits. A
   food is marked high in sodium from 460 mg a serving and in saturated fat from 4 g, the FDA's 20% Daily Value rule.
   Kidney Health's warnings do not change.
@@ -20,16 +30,14 @@ the API. Security fixes are released as patch versions of the newest minor versi
   for potassium, phosphorus and fluid so the meal planner can aim for every nutrient. Food warnings and other screens follow in later releases.
 * **Take the Arboleaf scale with you.** The iPhone app's own Bluetooth now works with the Arboleaf CK10A (and other QN-KS
   scales), not only the Half Decent Scale. Paired with a server, the app still uses the server's scale at home, and uses the
-  scale directly when the server or its scale can't be reached, such as on a trip. There is nothing to turn on: the iPhone
-  asks to use Bluetooth the first time you tap **Use the kitchen scale**.
+  scale directly when the server or its scale can't be reached, such as on a trip. It is on unless you turn it off in
+  **Settings → Kitchen scales**; the iPhone asks to use Bluetooth the first time you tap **Use the kitchen scale**.
 
 ### Changed
 
 * **The Bluetooth scale bridge has its own secret names.** `arboleaf-scale-bridge.yaml` now reads
   `kitchen_scale_wifi_ssid`, `kitchen_scale_wifi_password` and `kitchen_scale_ota_password`, so it can sit beside other
   ESPHome devices, such as in Home Assistant's ESPHome Builder. Add these three to your ESPHome `secrets.yaml`.
-* **Keys and services is one tap away.** In the iPhone app it is the first button at the top of Settings, and it opens the
-  page straight away.
 * **Settings → This device says how the iPhone is paired.** A phone paired to add only can't use the server's kitchen
   scale, AI or food services, and the page says how to pair it both ways.
 
