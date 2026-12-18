@@ -9,6 +9,8 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ### Added
 
+* **Assistant tokens from the server.** For a family assistant, the admin can put one token per person in a folder
+  (`ASSISTANT_TOKENS_DIR`). Nobody has to make one in Settings. [How](docs/assistant.md#tokens-from-the-server-for-a-family-assistant).
 * **Add several foods from What fits now.** Tick the foods you want, then tap **Add chosen** or **Plan chosen**.
 * **One switch for the AI: Auto, Local or Cloud.** When your server has both an AI at home and a cloud AI, the switch is at the
   top of Settings → AI features, on the photo and Describe a meal screens, and on Ask. It sets every feature at once. Lab
