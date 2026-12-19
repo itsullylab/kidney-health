@@ -9,6 +9,8 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ### Added
 
+* **The app runs on iPad.** The iPhone app now also installs on iPad, turns any way and works in split view. It also runs
+  on a Mac with Apple silicon, without Apple Health.
 * **A recipe book.** **Kitchen** → **Recipes** has search, **Favourites**, **I can make** and your tags. Open a recipe to change
   the servings, see what your pantry has, put what you need on a list, and start a timer from any step that names a time.
   **Cook** shows one step at a time in big text, with the foods it uses. On an iPad the recipe opens like a cookbook, foods on
