@@ -9,6 +9,10 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ### Added
 
+* **Blood sugar log.** **Add → Blood sugar** records a reading in mg/dL or mmol/L, with when it was taken and a note. Each
+  reading shows its range in words and colour: Very low, Low, In range, High or Very high. Trends shows a chart with the
+  70 to 180 mg/dL band. The card only shows for people with diabetes in their profile or who have saved a reading. A low reading
+  links to the handbook page on treating a low. The app never suggests a dose. The export and import carry the readings.
 * **A Kitchen tab.** Your pantry, recipes and the week's shopping list are now together in **Kitchen**. The shopping list,
   **Import a recipe** and **Suggest recipes with AI** moved there from **Plan**, which has an **Open in Kitchen** button.
   **Trends** has no tab any more: open it with **See Trends** on **Today**.
