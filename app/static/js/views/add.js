@@ -274,7 +274,7 @@
     const sub = $('#sheet-entry-food');
     clear(sub);
     const rating = f ? f.kidney_rating : sheet.entry.kidney_rating;
-    sub.append(h('span', { class: 'sheet-food-name' }, name), f && f.brand ? ` (${f.brand})` : '', f ? ` · ${f.serving_desc}` : '', ' ', levelPill(rating, rating === 'red' ? 'High concern' : rating === 'yellow' ? 'Moderate' : 'Kidney-friendly'));
+    sub.append(h('span', { class: 'sheet-food-name' }, name), f && f.brand ? ` (${f.brand})` : '', f ? ` · ${f.serving_desc}` : '', ' ', levelPill(rating, rating === 'red' ? 'High concern' : rating === 'yellow' ? 'Moderate' : (KH.brand && KH.brand.edition === 'general') ? 'Nothing to watch' : 'Kidney-friendly'));
     const servingsOnly = f && KH.off && !KH.off.weightKnown(f);
     $('#entry-serving-desc').textContent = !f ? '' : servingsOnly
       ? `1 serving = ${f.serving_desc}. Log it in servings: the values are for the product as prepared.` : `1 serving = ${f.serving_desc}`;
