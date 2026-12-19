@@ -9,6 +9,9 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ### Added
 
+* **Undo AI work.** Ask has one button that undoes everything it saved in the conversation, newest first, after asking.
+* **Every delete asks first.** Removing a pantry item, a meal photo, a batch, a reminder, a code, an invite, a link or a
+  visit question now asks before it happens, like the other deletes already did.
 * **Blood sugar log.** **Add → Blood sugar** records a reading in mg/dL or mmol/L, with when it was taken and a note. Each
   reading shows its range in words and colour: Very low, Low, In range, High or Very high. Trends shows a chart with the
   70 to 180 mg/dL band. The card only shows for people with diabetes in their profile or who have saved a reading. A low reading
