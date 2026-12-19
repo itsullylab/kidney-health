@@ -2842,6 +2842,12 @@ screens `js/views/ai.js` (`routeChoicePart`, the one switch, `CLOUD_SENDS`). Peo
 * **One switch** (`KH.ai.mountSwitch` / `aiSwitch` in `js/views/ai.js`): **AI: Auto | Local | Cloud** at the top of Settings → AI
   features, on the photo and Describe a meal sheets and on Ask (`#ask-ai-switch`). Shown when `route_choice` has both roles; it
   PUTs every feature that is not `admin_off` with `default`, `local` or `cloud`. Mixed choices show no button on.
+* **On device** (owner, 2026-12-19). In the iPhone app paired both ways the same switch reads **Auto | On device | Local |
+  Cloud**: On device shows when Apple's model is there, Local and Cloud when the server offers them. On device is "Use only this
+  iPhone's AI" (`PUT /api/device/ai-choice`, kept on the phone). Auto, Local and Cloud send the server's `PUT
+  /api/me/ai/route-choice` through the gateway and end On device; the phone reads the choice with `GET /api/me/ai`, both now on
+  the gateway list (`app/app_gateway.py`, `ServerAPI.swift`). The person's own provider and key never are. Settings → AI features
+  shows the switch in place of the tick box when there is a choice to make.
 * **Resolution order** (`_resolve_feature`): AI off / test account / not opted in as before → route `off` is `feature_off` for
   everyone → `labs` local or off as before, the choice never read → a person's own provider (`provider = own`) as before, the choice
   never read → **the person's choice**: the shared provider holding that role, with the usual checks (`can_use_shared`, `usable`, the
@@ -6094,9 +6100,12 @@ Design note 38 (step 1). `scripts/build_preview.py --device DIR` writes the Page
   button says Scan with the camera and sends `scanBarcode`. `Phone/BarcodeScanner.swift` shows Apple's `DataScannerViewController`
   for EAN-13, EAN-8 and UPC-E only and answers `{ ok, code, format }` or `{ error: "cancelled" }`. The page then runs its usual
   look-up, so the food rules stay in one place. It starts on its own when Prefer live camera is on.
-* **Home Screen shortcuts**: `Phone/QuickActions.swift` sets three shortcuts on the app's icon (Scan a barcode, Add food, Quick
-  add). The scene delegate keeps the chosen one until the page has loaded, then calls `KH.quickAction(name)` (`js/main.js`), which
-  waits for the page to start and only opens that screen. It accepts only those three names, and only in device mode.
+* **Home Screen shortcuts and Siri** (2026-12-19): `Phone/QuickActions.swift` sets four shortcuts on the app's icon (Scan food,
+  Add a receipt, Scan a recipe, Add to the pantry); `Phone/AppShortcuts.swift` offers those and Photo of my meal to Siri and the
+  Shortcuts app (App Intents, `openAppWhenRun`; each phrase names the app, as Apple requires). The scene delegate or the intent
+  keeps the chosen one until the page has loaded, then calls `KH.quickAction(name)` (`js/main.js`), which waits for the page to
+  start and only opens that screen: `scan` opens the camera's menu, and `meal`, `receipt`, `recipe` and `pantry` fall back to the
+  nearest screen when their AI is off. It accepts only its names (also `add` and `quick`), and only in device mode.
 * **Reminders (design note 35 §7)**: Settings → Reminders works with no server, as the iPhone's own notifications. The routes of
   `js/mock/reminders.js` keep the reminders with the log (and in the export). `js/mock/phone_reminders.js` plans the next 7 days
   (`plan`: reminders that are on, on their days, still in the future, at most 60, soonest first; today's meal reminder is left out
@@ -6872,3 +6881,26 @@ What the person paid for food, typed in or read from a receipt by the server's o
 * **iPhone app.** Paired both ways, both routes go through the gateway to the server (`js/mock/ai.js`), never to the person's own
   key or Apple's model. The foods each line matches are named by the phone's food of the same name.
 * **Export.** `export.json` → `food_prices` (every row, without `user_id`); the import skips it for now (`SKIPPED_SECTIONS`).
+
+## A recipe from a photo (2026-12-19)
+
+* **Route.** `POST /api/vision/recipe` (a JPEG, `dry_run`): the photos route, switch, consent and limits of a label photo
+  (`_before_reading`, `local_then_cloud` fallback included). `features.prepare_recipe_photo` asks for `schemas.RecipePhotoAnswer`
+  (`status ok|not_recipe|unsure`, `name`, `servings`, up to 60 ingredient lines and 30 steps as printed;
+  `TASK_LINES["recipe_photo"]`, `PROMPT_VERSION` 2026-12-19.4). `recipe_photo_judge` cuts it to the recipe import's limits with
+  `app/recipe_import/parse.py` (headings out, 60 lines, 20 steps of 500 characters, a name of 200, servings only up to 100).
+  The answer is `{status, recipe: {name, servings_made, lines, lines_cut, steps, steps_cut}, notice}`; nothing is saved.
+  `GET /api/ai/status` says `features.recipe_photo`.
+* **Screen.** Import a recipe (`js/views/recipe_import.js`) shows **Photo of a recipe** when that feature is on. The copied lines
+  go to `POST /api/recipe-import/text`, so every amount and food match is the app's own, and step 2 checks each line; the steps
+  ride along. The iPhone app sends the photo to the server only (`js/mock/ai.js`, the gateway and `ServerAPI.swift`) and reads the
+  lines against its own foods.
+
+## Scan menu and Blood sugar on Add (2026-12-19)
+
+* **Scan** (`#btn-scan`, a camera icon) opens `#scan-menu`: Barcode, and Nutrition label, Meal photo, Receipt, Recipe and Pantry
+  shelf, each shown when it is on (`scanOptions` in `js/scan.js`: `KH.ai.photoOptions` for label, plate and `recipe_photo`,
+  `KH.views.receipt.offered`, `KH.views.pantry.photoOffered`). With none on it opens the barcode sheet as before. Recipe opens
+  Import a recipe at the photo field (`open({ photo: true })`).
+* **Add → Blood sugar** (`#btn-glucose`) starts hidden and follows `show` from `GET /api/glucose`, like the Today card. Settings →
+  Profile has **Log a blood sugar reading** (`#pf-glucose-log`) for anyone else.

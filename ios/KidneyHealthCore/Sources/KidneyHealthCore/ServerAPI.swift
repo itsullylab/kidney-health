@@ -84,6 +84,9 @@ public enum ServerAPI {
         // The server's AI (note 39 §6.4, step 4): status, the person's AI switch, consent, and the features
         Route("GET", "/push/v1/api/ai/status"),
         Route("PATCH", "/push/v1/api/me/ai", bodyKeys: ["opt_in"]),
+        // The one AI switch: the person's choice of the server's local or cloud AI, read and set (owner, 2026-12-19)
+        Route("GET", "/push/v1/api/me/ai"),
+        Route("PUT", "/push/v1/api/me/ai/route-choice"),
         Route("POST", "/push/v1/api/ai/consent"),
         Route("POST", "/push/v1/api/ai/next-meal", query: ["dry_run"]),
         Route("POST", "/push/v1/api/ai/parse-meal", query: ["dry_run"]),
@@ -94,6 +97,7 @@ public enum ServerAPI {
         Route("POST", "/push/v1/api/ai/read-lab-report", query: ["dry_run"], photo: true),
         Route("POST", "/push/v1/api/vision/label", query: ["dry_run", "side"], photo: true),
         Route("POST", "/push/v1/api/vision/plate", query: ["dry_run"], photo: true),
+        Route("POST", "/push/v1/api/vision/recipe", query: ["dry_run"], photo: true),
         // A photo of the pantry (note 41 §8): only the server's route, which runs on its local AI only, like the lab routes
         Route("POST", "/push/v1/api/vision/pantry", query: ["dry_run"], photo: true),
         // A receipt (note 53 step 4): a photo or its text, only the server's routes, which run on its local AI only

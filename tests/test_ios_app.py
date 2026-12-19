@@ -82,7 +82,7 @@ def test_no_code_names_another_health_type(word):
 
 def test_no_third_party_packages_and_only_apple_frameworks():
     assert "XCRemoteSwiftPackageReference" not in PROJECT
-    allowed = {"AuthenticationServices", "AVFoundation", "CoreBluetooth", "CryptoKit", "Foundation", "FoundationModels", "HealthKit", "ImageIO", "LocalAuthentication", "SafariServices", "Security", "Speech", "SwiftUI", "UIKit", "UserNotifications", "Vision", "VisionKit", "WebKit", "XCTest",
+    allowed = {"AppIntents", "AuthenticationServices", "AVFoundation", "CoreBluetooth", "CryptoKit", "Foundation", "FoundationModels", "HealthKit", "ImageIO", "LocalAuthentication", "SafariServices", "Security", "Speech", "SwiftUI", "UIKit", "UserNotifications", "Vision", "VisionKit", "WebKit", "XCTest",
                "PackageDescription", "KidneyHealthCore", "KidneyHealth"}
     for name, text in SWIFT.items():
         for module in re.findall(r"^(?:@testable )?import (\w+)", text, re.M):
@@ -257,6 +257,18 @@ def test_home_screen_shortcuts_only_open_a_screen():
     (KH.quickAction); the page accepts only its three names, in the iPhone app only, and saves nothing."""
     actions = CODE["KidneyHealth/Phone/QuickActions.swift"]
     assert "case scan" in actions and "case add" in actions and "case quick" in actions
+    # 2026-12-19: the camera's choices too, four on the icon, all of them from Siri (Phone/AppShortcuts.swift)
+    for case in ("meal", "receipt", "recipe", "pantry"):
+        assert f"case {case}" in actions, case
+    assert "static let onIcon: [QuickAction] = [.scan, .receipt, .recipe, .pantry]" in actions
+    assert "UIApplication.shared.shortcutItems = QuickAction.onIcon.map(\\.item)" in actions
+    intents = CODE["KidneyHealth/Phone/AppShortcuts.swift"]
+    assert "static var openAppWhenRun: Bool { true }" in intents and "QuickActions.shared.handle(Self.action)" in intents
+    assert "struct FoodShortcuts: AppShortcutsProvider" in intents
+    phrases = [p for group in re.findall(r"phrases: \[(.*?)\]", intents, flags=re.S) for p in re.findall(r'"([^"]*)"', group)]
+    assert len(phrases) >= 5 and all("\\(.applicationName)" in p for p in phrases), phrases  # Apple asks each phrase to name the app
+    for word in ("Keychain", "URLSession", "UserDefaults", "FileManager", "request("):
+        assert word not in intents, word
     assert 'window.KH.quickAction(name)' in actions and 'arguments: ["name": action.rawValue]' in actions
     for word in ("Keychain", "URLSession", "UserDefaults", "FileManager"):
         assert word not in actions, word
@@ -264,7 +276,7 @@ def test_home_screen_shortcuts_only_open_a_screen():
     assert "QuickActions.shared.run()" in CODE["KidneyHealth/WebShell/WebShellConfig.swift"]
     page = (ROOT / "app" / "static" / "js" / "main.js").read_text(encoding="utf-8")
     table = page[page.index("const QUICK_ACTIONS = {"):page.index("KH.quickAction = async")]
-    assert re.findall(r"^\s+(\w+): ", table, flags=re.M) == ["add", "scan", "quick"]
+    assert re.findall(r"^\s+(\w+): ", table, flags=re.M) == ["add", "scan", "quick", "meal", "receipt", "recipe", "pantry"]
     assert "api." not in table and "request(" not in table  # opens screens only
     assert "DEVICE && Object.prototype.hasOwnProperty.call(QUICK_ACTIONS, name)" in page
 
@@ -361,11 +373,13 @@ def test_the_server_api_bridge_carries_only_its_allow_list():
         ("DELETE", "/push/v1/api/devices/withings"), ("DELETE", "/push/v1/api/devices/whoop"),
         ("GET", "/push/v1/api/activity"), ("PUT", "/push/v1/api/activity/extra"),
         ("PATCH", "/push/v1/api/me/settings"),
-        ("GET", "/push/v1/api/ai/status"), ("PATCH", "/push/v1/api/me/ai"), ("POST", "/push/v1/api/ai/consent"),
+        ("GET", "/push/v1/api/ai/status"), ("PATCH", "/push/v1/api/me/ai"),
+        ("GET", "/push/v1/api/me/ai"), ("PUT", "/push/v1/api/me/ai/route-choice"),  # the one AI switch: Auto, On device, Local, Cloud
+        ("POST", "/push/v1/api/ai/consent"),
         ("POST", "/push/v1/api/ai/next-meal"), ("POST", "/push/v1/api/ai/parse-meal"), ("POST", "/push/v1/api/ai/recipes"),
         ("POST", "/push/v1/api/ai/chat"),
         ("POST", "/push/v1/api/ai/read-lab-report-text"), ("POST", "/push/v1/api/ai/read-lab-report"),
-        ("POST", "/push/v1/api/vision/label"), ("POST", "/push/v1/api/vision/plate"),
+        ("POST", "/push/v1/api/vision/label"), ("POST", "/push/v1/api/vision/plate"), ("POST", "/push/v1/api/vision/recipe"),
         ("POST", "/push/v1/api/vision/pantry"),  # a photo of the pantry: the server's local AI only (note 41 §8)
         ("POST", "/push/v1/api/vision/receipt"), ("POST", "/push/v1/api/ai/read-receipt-text"),  # a receipt: the same (note 53 step 4)
         # step 9: the server's recipe pages, Instacart and list app (never the list app's set-up)
@@ -442,8 +456,8 @@ def test_the_server_api_bridge_carries_only_its_allow_list():
     # photos go only to the server's photo routes; the pantry's, like the lab report's, is read by its local AI only
     # the label route also takes a side: the front of a pack (design note 45)
     assert re.findall(r'Route\("POST", "([^"]+)", query: \["dry_run"(?:, "side")?\], photo: true\)', core) == [
-        "/push/v1/api/ai/read-lab-report", "/push/v1/api/vision/label", "/push/v1/api/vision/plate", "/push/v1/api/vision/pantry",
-        "/push/v1/api/vision/receipt"]
+        "/push/v1/api/ai/read-lab-report", "/push/v1/api/vision/label", "/push/v1/api/vision/plate", "/push/v1/api/vision/recipe",
+        "/push/v1/api/vision/pantry", "/push/v1/api/vision/receipt"]
     assert core.count('"side"') == 1 and 'Route("POST", "/push/v1/api/vision/label", query: ["dry_run", "side"], photo: true)' in core
     sync = CODE["KidneyHealth/Services/ServerSync.swift"]
     assert 'case "serverApi":' in sync

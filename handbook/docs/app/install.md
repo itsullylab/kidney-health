@@ -134,7 +134,10 @@ on a Mac with Apple silicon. A Mac has no Apple Health, so the Health switches d
   Tap **Cancel** to type the digits instead.
 - **Learn** links and **Settings → About & privacy → Open the handbook** open this handbook inside the app, with no internet. Tap **Done**
   to go back to where you were. A link to a source opens in Safari.
-- Touch and hold the app's icon on the Home Screen for shortcuts: **Scan a barcode**, **Add food** and **New food**.
+- Touch and hold the app's icon on the Home Screen for shortcuts: **Scan food**, **Add a receipt**, **Scan a recipe** and **Add to
+  the pantry**.
+- Siri knows them too. Say the app's name with what you want, for example "Scan my food in Kidney Health" or "Add this receipt
+  to Kidney Health". They are also in the Shortcuts app. Each one opens the screen; nothing is saved until you check it.
 - **Settings → Reminders** gives you a notification at a time you choose, to log a meal, plan tomorrow or log your weight
   ([Reminders in the iPhone app](settings-and-keys.md#reminders-iphone)). They stay on the iPhone.
 - Export your data now and then and keep the file somewhere safe. **Settings → Account → Your data → Export my data (.zip)** makes the same
@@ -205,8 +208,8 @@ on a Mac with Apple silicon. A Mac has no Apple Health, so the Health switches d
   made there. Otherwise they use your own AI key if you added one, then the iPhone's own AI where it has one, and otherwise the
   app works without AI, as before.
   **Settings → AI features** lists which AI each feature uses.
-- **Use only this iPhone's AI** in Settings → AI features keeps everything you write away from any AI but the iPhone's own,
-  your own key included.
+- **On device** on the AI switch in Settings → AI features keeps everything you write away from any AI but the iPhone's own,
+  your own key included. With no choice to make, it is the tick box **Use only this iPhone's AI**.
 - An answer from your server is shown as it is. If it says to treat a low or to get help now, the app does not ask another AI.
 - A lab report goes only to an AI on your own network or on the iPhone, never to a company's AI.
 - **Ask**, the AI assistant, works on the phone when your server's admin has turned it on. It uses your server's AI, so it needs
