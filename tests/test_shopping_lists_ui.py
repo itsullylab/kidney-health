@@ -26,7 +26,7 @@ def test_scripts_load_in_order_and_are_cached() -> None:
     assert order == sorted(order)
     for p in ("/js/engine/shopping.js", "/js/mock/shopping_lists.js", "/js/views/shopping.js"):
         assert f"'{p}'," in SW, p
-    assert "KH.views.shopping.load()" in KITCHEN
+    assert "KH.views.shopping.load(id)" in KITCHEN
 
 
 def test_titles_are_the_name_and_the_tag_is_household_or_just_me() -> None:
@@ -44,3 +44,12 @@ def test_every_remove_asks_first() -> None:
 def test_no_html_sinks() -> None:
     for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
         assert sink not in VIEW
+
+
+def test_the_shopping_page_has_progress_and_one_tap_helpers() -> None:
+    # design note 55 step 3: the list beside Buy again, Running low and From a recipe.
+    view = (STATIC / "js" / "views" / "shopping.js").read_text(encoding="utf-8")
+    for wanted in ('id="lists-progress"', 'role="progressbar"', 'id="shop-again"', 'id="shop-low"', 'id="shop-recipe"', 'class="kx-shop-side"'):
+        assert wanted in INDEX, wanted
+    assert "/again`" in view and "KH.views.pantryPage.isLow" in view and "/to-list`" in view
+    assert "innerHTML" not in view

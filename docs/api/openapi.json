@@ -708,6 +708,52 @@
         "title": "AdminProviderBody",
         "type": "object"
       },
+      "Again": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgainItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Again",
+        "type": "object"
+      },
+      "AgainItem": {
+        "properties": {
+          "food_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "times": {
+            "title": "Times",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "food_id",
+          "times"
+        ],
+        "title": "AgainItem",
+        "type": "object"
+      },
       "AiStatus": {
         "additionalProperties": false,
         "properties": {
@@ -2600,6 +2646,99 @@
           "reason"
         ],
         "title": "Closest",
+        "type": "object"
+      },
+      "Collection": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "position",
+          "count"
+        ],
+        "title": "Collection",
+        "type": "object"
+      },
+      "CollectionChange": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "title": "CollectionChange",
+        "type": "object"
+      },
+      "CollectionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CollectionIn",
+        "type": "object"
+      },
+      "CollectionList": {
+        "properties": {
+          "collections": {
+            "items": {
+              "$ref": "#/components/schemas/Collection"
+            },
+            "title": "Collections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "collections"
+        ],
+        "title": "CollectionList",
         "type": "object"
       },
       "ConsentBody": {
@@ -6360,6 +6499,16 @@
             "title": "Name",
             "type": "string"
           },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "section": {
+            "default": "",
+            "title": "Section",
+            "type": "string"
+          },
           "serving_desc": {
             "title": "Serving Desc",
             "type": "string"
@@ -7476,6 +7625,25 @@
           "matches"
         ],
         "title": "Line",
+        "type": "object"
+      },
+      "LineIn": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 240,
+            "title": "Note",
+            "type": "string"
+          },
+          "section": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Section",
+            "type": "string"
+          }
+        },
+        "title": "LineIn",
         "type": "object"
       },
       "LineOut": {
@@ -13395,6 +13563,21 @@
       "RecipeChange": {
         "additionalProperties": false,
         "properties": {
+          "collections": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collections"
+          },
           "cook_min": {
             "anyOf": [
               {
@@ -13418,6 +13601,33 @@
               }
             ],
             "title": "Favourite"
+          },
+          "lines": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LineIn"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
           },
           "prep_min": {
             "anyOf": [
@@ -13459,6 +13669,17 @@
               }
             ],
             "title": "Tags"
+          },
+          "want_to_try": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Want To Try"
           }
         },
         "title": "RecipeChange",
@@ -13490,6 +13711,11 @@
               }
             ],
             "title": "Note"
+          },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
           },
           "recipe": {
             "$ref": "#/components/schemas/RecipeSummary"
@@ -13576,6 +13802,14 @@
       },
       "RecipeSummary": {
         "properties": {
+          "collections": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Collections",
+            "type": "array"
+          },
           "cook_min": {
             "anyOf": [
               {
@@ -13684,6 +13918,11 @@
             },
             "title": "Tags",
             "type": "array"
+          },
+          "want_to_try": {
+            "default": false,
+            "title": "Want To Try",
+            "type": "boolean"
           }
         },
         "required": [
@@ -33618,7 +33857,7 @@
     },
     "/api/recipes": {
       "get": {
-        "description": "The person's recipes, by name. ``can_make`` keeps the ones whose every food the pantry holds enough of.",
+        "description": "The person's recipes, by name. ``can_make`` keeps the ones whose every food the pantry holds enough of; ``collection``\nkeeps one collection's (another person's collection gives none).",
         "operationId": "recipes_list_book",
         "parameters": [
           {
@@ -33662,6 +33901,33 @@
               "title": "Can Make",
               "type": "boolean"
             }
+          },
+          {
+            "in": "query",
+            "name": "want_to_try",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Want To Try",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "collection",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection"
+            }
           }
         ],
         "responses": {
@@ -33694,6 +33960,199 @@
           }
         ],
         "summary": "List Book",
+        "tags": [
+          "recipes"
+        ]
+      }
+    },
+    "/api/recipes/collections": {
+      "get": {
+        "operationId": "recipes_list_collections",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List Collections",
+        "tags": [
+          "recipes"
+        ]
+      },
+      "post": {
+        "operationId": "recipes_create_collection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collection"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Create Collection",
+        "tags": [
+          "recipes"
+        ]
+      }
+    },
+    "/api/recipes/collections/{cid}": {
+      "delete": {
+        "description": "Removes the collection only; its recipes stay.",
+        "operationId": "recipes_delete_collection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cid",
+            "required": true,
+            "schema": {
+              "title": "Cid",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete Collection",
+        "tags": [
+          "recipes"
+        ]
+      },
+      "patch": {
+        "operationId": "recipes_change_collection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cid",
+            "required": true,
+            "schema": {
+              "title": "Cid",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collection"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change Collection",
         "tags": [
           "recipes"
         ]
@@ -37244,6 +37703,59 @@
           }
         ],
         "summary": "Change List",
+        "tags": [
+          "shopping lists"
+        ]
+      }
+    },
+    "/api/shopping-lists/{list_id}/again": {
+      "get": {
+        "description": "Buy again: what was bought most on the lists the person sees, less what is on this list now.",
+        "operationId": "shopping_lists_again",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "list_id",
+            "required": true,
+            "schema": {
+              "title": "List Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Again"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Again",
         "tags": [
           "shopping lists"
         ]

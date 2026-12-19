@@ -1071,10 +1071,12 @@ function shoppingVectors() {
   expect('aisles', S.AISLES, doc.tables.aisles);
   expect('aisle words', S.AISLE_WORDS, doc.tables.aisle_words);
   expect('limits', S.LIMITS, doc.tables.limits);
+  expect('again max', S.AGAIN_MAX, doc.tables.again_max);
+  for (const [i, c] of doc.again.entries()) expect(`buy again ${i}`, S.buyAgain(c.rows.map((x) => ({ ...x })), new Set(c.on_list), c.limit), c.expect);
   const marked = (v, key = '') => {
     if (Array.isArray(v)) return v.map((x) => marked(x));
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, marked(x, k)]));
-    if (['created_at', 'updated_at', 'ticked_at'].includes(key) && typeof v === 'string') return '<ts>';
+    if (['created_at', 'updated_at', 'ticked_at', 'cleared_at'].includes(key) && typeof v === 'string') return '<ts>';
     if (key === 'added_by' && typeof v === 'string') return '<who>';
     return v;
   };
@@ -1094,7 +1096,7 @@ function shoppingVectors() {
   const foreign = { id: st.nextList++, user_id: api._currentUser().id + 1000, name: 'Not yours', position: 0, created_at: 'x', updated_at: 'x' };
   st.lists.push(foreign);
   expect('a foreign list is not listed', api.handle('GET', '/api/shopping-lists').lists.some((l) => l.id === foreign.id), false);
-  for (const [method, path] of [['GET', ''], ['DELETE', ''], ['POST', '/items'], ['POST', '/clear-ticked']]) {
+  for (const [method, path] of [['GET', ''], ['DELETE', ''], ['POST', '/items'], ['POST', '/clear-ticked'], ['GET', '/again']]) {
     let got;
     try { api.handle(method, `/api/shopping-lists/${foreign.id}${path}`, method === 'POST' ? { name: 'x' } : undefined); got = 'allowed'; } catch (e) {
       got = e instanceof KH.mock.ApiError ? { status: e.status, detail: e.detail } : String(e);
@@ -1124,11 +1126,14 @@ function recipeVectors() {
   for (const [n, h, p, status, buy] of doc.status) expect(`status ${n} ${h} ${p}`, [R.pantryStatus(n, h, p), R.toBuy(n, h)], [status, buy]);
   for (const [m, st, yes] of doc.recipes) expect(`is recipe ${m} ${JSON.stringify(st)}`, R.isRecipe(m, st), yes);
   expect('limits', R.LIMITS, doc.limits);
+  for (const [v, n, out] of doc.lines || []) expect(`line ${JSON.stringify(v)} ${n}`, R.cleanLine(v, n), out);
+  for (const [v, out] of doc.notes || []) expect(`notes ${JSON.stringify(v)}`, R.cleanNotes(v), out);
+  for (const [v, n, out] of doc.line_lists || []) expect(`lines ${JSON.stringify(v)} ${n}`, R.cleanLines(v, n), out);
   const ID_KEYS = ['id', 'food_id', 'meal_id', 'list_id'];
   const marked = (v, key = '') => {
-    if (Array.isArray(v)) return v.map((x) => marked(x, key === 'missing' ? key : ''));
+    if (Array.isArray(v)) return v.map((x) => marked(x, ['missing', 'collections'].includes(key) ? key : ''));
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, marked(x, k)]));
-    if ((ID_KEYS.includes(key) || key === 'missing') && Number.isInteger(v)) return '<id>';
+    if ((ID_KEYS.includes(key) || ['missing', 'collections'].includes(key)) && Number.isInteger(v)) return '<id>';
     if (['created_at', 'updated_at', 'ticked_at'].includes(key) && typeof v === 'string') return '<ts>';
     if (['cooked_on', 'last_cooked'].includes(key) && typeof v === 'string') return '<day>';
     if (key === 'added_by' && typeof v === 'string') return '<who>';
