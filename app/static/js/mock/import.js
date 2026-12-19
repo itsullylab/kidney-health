@@ -33,7 +33,7 @@
   const MAX_IMPORT_BYTES = 16 * 1024 * 1024;
   const MIN_SERVING_G = 0.1, MAX_SERVING_G = 100000, MAX_SERVINGS = 1000, MAX_GRAMS = 100000, MAX_NUTRIENT_VALUE = 1000000;
   const IMPORTED_SETTINGS = ['guidance', 'ui.theme', 'user.units.labs', 'food.scan_prefer_camera', 'user.units.weight', 'user.units.height', 'body.weight_alarm', 'body.bp_goal'];
-  const SKIPPED_SECTIONS = ['user', 'ai_audit', 'activity', 'ai_usage', 'ai_consents', 'ai_provider', 'activity_days', 'activity_workouts', 'activity_extra', 'care_suggestions', 'reminders', 'care_notes', 'pantry_links', 'shopping_lists', 'recipe_book'];
+  const SKIPPED_SECTIONS = ['user', 'ai_audit', 'activity', 'ai_usage', 'ai_consents', 'ai_provider', 'activity_days', 'activity_workouts', 'activity_extra', 'care_suggestions', 'reminders', 'care_notes', 'pantry_links', 'shopping_lists', 'recipe_book', 'food_prices'];
   const NOT_IMPORTED = [
     'Your username, password and sign-in sessions',
     'Assistant access tokens and any API keys (an export never holds them; a file that does is ignored)',
@@ -47,6 +47,7 @@
     'Your links to Grocy and Tandoor (set them up again here; their keys are never in an export)',
     'Your shopping lists (make them again here)',
     "Your recipes' tags, ratings, favourites and cooked days (the recipes themselves come back as saved meals)",
+    'The prices you paid for food (they stay in your export file)',
   ];
   const RULE = 'Your file\'s foods, log entries, saved meals, lab results, symptoms, weights, blood pressure readings, food preferences and pantry items are added to this '
     + 'account. If the account already has entries, foods of your own, saved meals, lab results, symptoms, weights, blood pressure readings or pantry items, nothing is '

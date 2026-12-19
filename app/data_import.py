@@ -151,7 +151,7 @@ IMPORTED_SETTINGS: tuple[str, ...] = ("guidance", "ui.theme", "user.units.labs",
 # Sections the export writes that belong to the server, not to the person's records: accepted, never read.
 SKIPPED_SECTIONS: tuple[str, ...] = ("user", "ai_audit", "activity", "ai_usage", "ai_consents", "ai_provider", "activity_days",
                                      "activity_workouts", "activity_extra", "care_suggestions", "reminders", "care_notes", "pantry_links",
-                                     "shopping_lists", "recipe_book")
+                                     "shopping_lists", "recipe_book", "food_prices")
 
 NOT_IMPORTED: tuple[str, ...] = (
     "Your username, password and sign-in sessions",
@@ -167,6 +167,7 @@ NOT_IMPORTED: tuple[str, ...] = (
     "Your links to Grocy and Tandoor (set them up again here; their keys are never in an export)",
     "Your shopping lists (make them again here)",
     "Your recipes' tags, ratings, favourites and cooked days (the recipes themselves come back as saved meals)",
+    "The prices you paid for food (they stay in your export file)",
 )
 
 RULE = (
@@ -802,6 +803,7 @@ class ExportFile(_Strict):
     pantry_links: Any = None
     shopping_lists: Any = None  # schema step 55: shopping lists are not imported
     recipe_book: Any = None  # schema step 56: recipe details and cooked days are not imported
+    food_prices: Any = None  # schema step 59: prices are not imported
 
     @field_validator("exported_at")
     @classmethod
