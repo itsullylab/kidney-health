@@ -89,7 +89,8 @@ use it. The server owner's setup is in the repository's
 
 ## Make a saved meal step by step
 
-If you make the same breakfast or smoothie most days, save it once as a meal, then use **Make it** on the **Add** tab.
+If you make the same breakfast or smoothie most days, save it once as a meal, then use **Make it** in the **Plan a meal** card on the **Add** tab. That card also has **Plan my
+day**, and with AI on, **AI meal ideas** and **Describe a meal**.
 
 If you keep a pantry in the app, the Make it menu starts with **You can make these now**: the meals you have every ingredient
 for. **Need some shopping** comes next, with the meals that need the fewest things first, and each says what it needs.
@@ -149,7 +150,9 @@ the recipe, and the phone matches each ingredient to a food on your phone. With 
 
 ## Keep track of your pantry
 
-**Pantry** on the **Add** tab lists what is in your cupboard, fridge and freezer.
+The **Pantry** card on the **Add** tab keeps track of what is in your cupboard, fridge and freezer. **Add to pantry** opens the
+camera when your AI can read the photo. **Open pantry** shows the list. Type in **Search the pantry** to find an item on the
+full pantry page in **Kitchen**.
 
 1. Tap **Scan to add** and scan the pack's barcode. A product the app finds fills in its name and food, with one pack. A product
    it does not find keeps the barcode, and you type the name. If the barcode is already in your pantry, that item opens with one
@@ -177,17 +180,22 @@ or Tandoor** and enter the app's address and key.
 
 Only item names and amounts are sent. The key is kept locked on the server and never shown again.
 
-### Set up the pantry from a photo
+### Add your shopping from photos
 
-If your server has its own AI on your home network that can read photos, the Pantry has **Add from a photo**.
+If your server has its own AI on your home network that can read photos, **Add to pantry** opens the camera. Lay your shopping
+on the table, or open the fridge, and take as many photos as you like.
 
-1. Say whether the photo is of the cupboard, the fridge or the freezer, and take a photo of one shelf.
-2. Tap **Read the photo**. The first time, the app asks if you agree to send photos to your own AI.
-3. Tick the things you want to add. Each one then opens in turn. Tap the food it is, check the number of packs, and weigh an
+1. Say whether the photos are of the cupboard, the fridge or the freezer. Take more photos with **Take a photo**, or pick some
+   with **Choose saved photos**.
+2. Tap **Read the photos**. The first time, the app asks if you agree to send photos to your own AI. The photos are read one at
+   a time, and each one says what was found. **Try again** reads one that failed. **Retake** swaps a photo for a new one.
+3. Tap **Check**. Everything found is in one list, with its photo. A green edge means the AI was sure, amber fairly sure, and
+   red not sure. Close matches are listed under each one.
+4. Tick the things you want to add. Each one then opens in turn. Tap the food it is, check the number of packs, and weigh an
    open one. Tap **Add and next**, or **Skip**.
 
-The photo goes only to the AI on your own network, never to a cloud AI, because a shelf can show a medicine label with your
-name on it. Medicines are left out. The photo is not kept, and nothing is added until you tap.
+The photos go only to the AI on your own network, never to a cloud AI, because a shelf can show a medicine label with your
+name on it. Medicines are left out. The photos are not kept, and nothing is added until you tap.
 
 **Read a barcode photo** on any item reads the barcode on your device. That photo is not sent anywhere.
 
@@ -256,6 +264,12 @@ never low.
 ## New food: type in a label
 
 Use **Add → New food** for a packaged food that is not in the list.
+
+New food walks you through the pack one step at a time: **Barcode**, **Front**, **Label**, then **Check**. Tap **Scan the
+barcode** first. If the food is already known, it opens ready to log. If not, you come back to New food with the barcode
+filled in. Then take a photo of the front of the pack for the name and size, and one of the Nutrition Facts label. With AI on,
+the app reads both for you. Nothing is saved until you check it in the last step. **Type it all in instead** goes straight to
+the form, which works like this:
 
 1. Enter the **name** and the **serving** as the label says it ("2 cakes") and its weight in grams.
 2. Copy the numbers **per serving** from the Nutrition Facts label.

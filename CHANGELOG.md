@@ -7,6 +7,15 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ## Unreleased
 
+### Changed
+
+* **Add has two cards.** **Plan a meal** holds Make it, Plan my day, AI meal ideas and Describe a meal. **Pantry** holds Add
+  to pantry, which opens the camera first when the AI can read it, Open pantry and a pantry search.
+* **New food is a walk through the pack.** Barcode, front of the pack, label, then check and save, one step at a time. A known
+  barcode opens the food to log. **Type it all in instead** goes straight to the form.
+* **Add your shopping from photos.** Take or pick many photos at once. They are read one at a time, each with Try again
+  and Retake, then everything found is in one list with its photo, how sure the AI was and the close matches.
+
 ## 0.30.0 — 2026-12-20
 
 Receipts and prices, a recipe from a photo, and a Scan button that opens the camera straight away. One search on Add finds
