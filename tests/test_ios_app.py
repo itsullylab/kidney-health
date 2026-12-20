@@ -82,7 +82,7 @@ def test_no_code_names_another_health_type(word):
 
 def test_no_third_party_packages_and_only_apple_frameworks():
     assert "XCRemoteSwiftPackageReference" not in PROJECT
-    allowed = {"AppIntents", "AuthenticationServices", "AVFoundation", "CoreBluetooth", "CryptoKit", "Foundation", "FoundationModels", "HealthKit", "ImageIO", "LocalAuthentication", "SafariServices", "Security", "Speech", "SwiftUI", "UIKit", "UserNotifications", "Vision", "VisionKit", "WebKit", "XCTest",
+    allowed = {"AppIntents", "AuthenticationServices", "AVFoundation", "CoreBluetooth", "CryptoKit", "Foundation", "FoundationModels", "HealthKit", "ImageIO", "LocalAuthentication", "PhotosUI", "SafariServices", "Security", "Speech", "SwiftUI", "UIKit", "UserNotifications", "Vision", "VisionKit", "WebKit", "XCTest",
                "PackageDescription", "KidneyHealthCore", "KidneyHealth"}
     for name, text in SWIFT.items():
         for module in re.findall(r"^(?:@testable )?import (\w+)", text, re.M):
@@ -247,7 +247,10 @@ def test_the_barcode_scanner_reads_food_codes_only_and_leaves_the_rules_to_the_p
     for word in ("Keychain", "URLSession", "UserDefaults", "FileManager", ".save("):
         assert word not in scanner, word
     services = CODE["KidneyHealth/Services/FoodServices.swift"]
-    assert 'case "scanBarcode":' in services and "BarcodeScanner.shared.scan()" in services
+    assert 'case "scanBarcode":' in services and "BarcodeScanner.shared.scan(photos: photos)" in services
+    # camera first (owner, 2026-12-20): the same camera takes a meal or label photo and picks a saved photo; nothing is kept
+    assert "controller.capturePhoto()" in scanner and "PHPickerViewController" in scanner
+    assert '"photo": kind, "jpeg": jpeg' in scanner and "Saved photo" in scanner
     page = (ROOT / "app" / "static" / "js" / "scan.js").read_text(encoding="utf-8")
     assert "kind: 'scanBarcode'" in page or 'kind: "scanBarcode"' in page
 
@@ -455,10 +458,12 @@ def test_the_server_api_bridge_carries_only_its_allow_list():
     assert 'Route("PATCH", "/push/v1/api/me/ai", bodyKeys: ["opt_in"])' in core
     # photos go only to the server's photo routes; the pantry's, like the lab report's, is read by its local AI only
     # the label route also takes a side: the front of a pack (design note 45); label, plate and recipe take ai ("Try another AI")
-    assert re.findall(r'Route\("POST", "([^"]+)", query: \["dry_run"(?:, "side")?(?:, "ai")?\], photo: true\)', core) == [
+    assert re.findall(r'Route\("POST", "([^"]+)", query: \["dry_run"(?:, "side")?(?:, "ai")?(?:, "note")?\], photo: true\)', core) == [
         "/push/v1/api/ai/read-lab-report", "/push/v1/api/vision/label", "/push/v1/api/vision/plate", "/push/v1/api/vision/recipe",
         "/push/v1/api/vision/pantry", "/push/v1/api/vision/receipt"]
     assert core.count('"ai"') == 3 and 'query: ["dry_run", "ai"], photo: true)' in core
+    # a plate photo also takes the person's note about the meal (owner, 2026-12-20: "describe plate")
+    assert core.count('"note"') == 1 and 'Route("POST", "/push/v1/api/vision/plate", query: ["dry_run", "ai", "note"], photo: true)' in core
     assert core.count('"side"') == 1 and 'Route("POST", "/push/v1/api/vision/label", query: ["dry_run", "side", "ai"], photo: true)' in core
     sync = CODE["KidneyHealth/Services/ServerSync.swift"]
     assert 'case "serverApi":' in sync
