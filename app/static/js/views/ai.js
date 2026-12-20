@@ -664,14 +664,26 @@
       h('div', { class: 'settings-actions' }, save, add, dismiss)].filter(Boolean));
     return art;
   }
-  function renderRecipes(out, answer, ctx, onSaved) {
+  // `pantry` (from Make it's AI ideas): the recipes go in Make it's three groups by what the pantry has.
+  function renderRecipes(out, answer, ctx, onSaved, pantry = null) {
     clear(out);
     if (!answer) return;
     out.append(...answerHead(answer));
-    for (const card of answer.recipes || []) out.append(recipeCard(card, ctx, onSaved));
+    if (pantry && KH.make && KH.make.stockGroup) {
+      const groups = { ready: [], few: [], shop: [] };
+      for (const card of answer.recipes || []) {
+        const meal = { items: (card.body && card.body.items) || [] };
+        groups[KH.make.stockGroup(meal, KH.make.stock(meal, pantry))].push(card);
+      }
+      for (const [key, title] of [['ready', 'Ready to make'], ['few', 'Missing a few'], ['shop', 'Need to shop']]) {
+        if (!groups[key].length) continue;
+        out.append(h('h3', { class: 'make-h' }, title));
+        for (const card of groups[key]) out.append(recipeCard(card, ctx, onSaved));
+      }
+    } else for (const card of answer.recipes || []) out.append(recipeCard(card, ctx, onSaved));
     for (const n of answer.notes || []) out.append(h('p', { class: 'muted small' }, n));
   }
-  function openRecipes({ mode = 'suggest', mealId = null, name = '', meal = null, date = state.date, trigger = null, onSaved = null } = {}) {
+  function openRecipes({ mode = 'suggest', mealId = null, name = '', meal = null, date = state.date, trigger = null, onSaved = null, pantry = null } = {}) {
     const change = mode === 'change';
     const { body, foot } = fillSheet(sheetEl, change ? 'Rework with AI' : 'AI recipes',
       `Checked against your targets for ${util.fmtDateLong(date)}. Not medical advice.`);
@@ -699,7 +711,7 @@
         const answer = await withConsent('text', () => api.recipes(b), () => api.recipes(b, true), btn, 'recipes');
         if (req !== request) return;
         if (answer) {
-          renderRecipes(out, answer, requested, onSaved);
+          renderRecipes(out, answer, requested, onSaved, pantry);
           seen.foods = exclude;
           seen.last = foodIdsOf((answer.recipes || []).flatMap((r) => (r.body && r.body.items) || []));
           other.hidden = !seen.last.length;
@@ -1031,8 +1043,45 @@
     const noteInput = noteBox ? h('textarea', { id: noteId, rows: '2', maxlength: String(PLATE_NOTE_CHARS), 'aria-describedby': `${noteId}-hint`,
       placeholder: 'e.g. brown rice, about 1 cup; I ate half' }) : null;
     const noteText = () => (noteInput ? noteInput.value.trim() : '');
+    // "Add a menu photo" (owner, 2026-12-20): a photo or a screenshot of the dish on the menu. The AI copies the dish and its
+    // description into the note, where the person can check it, and the note goes with the meal photo.
+    const menuId = uid('ai-menu');
+    const menuInput = noteBox ? h('input', { id: menuId, class: 'sr-only', type: 'file', accept: 'image/*' }) : null;
+    const menuStatus = h('span', { class: 'hint', role: 'status', 'aria-live': 'polite' });
+    const menuPick = h('div', { class: 'ai-menu-pick', role: 'group', 'aria-label': 'Dishes on the menu' });
+    if (menuInput) {
+      menuInput.addEventListener('change', async () => {
+        const f = menuInput.files && menuInput.files[0];
+        menuInput.value = '';
+        if (!f) return;
+        clear(err);
+        menuStatus.textContent = 'Reading the menu…';
+        try {
+          const blob = await prepareJpeg(f);
+          const answer = await withConsent('photos', () => uploadPhoto('menu', blob, false), () => uploadPhoto('menu', blob, true), menuBtn);
+          if (!answer) { menuStatus.textContent = ''; return; }
+          const dishes = answer.status === 'ok' && Array.isArray(answer.dishes) ? answer.dishes : [];
+          if (!dishes.length) { menuStatus.textContent = answer.message || 'The menu could not be read.'; return; }
+          // A menu shows many dishes: tap the one you ate (owner, 2026-12-20). One dish fills in by itself.
+          const use = (d) => {
+            clear(menuPick);
+            const before = noteInput.value.trim();
+            noteInput.value = (before ? `${before}; ${d.text}` : d.text).slice(0, PLATE_NOTE_CHARS);
+            menuStatus.textContent = answer.notice || 'The menu is in the note. Check it.';
+            noteInput.focus();
+          };
+          if (dishes.length === 1) { use(dishes[0]); return; }
+          menuStatus.textContent = 'Which one did you have?';
+          clear(menuPick);
+          menuPick.append(...dishes.map((d) => h('button', { class: 'btn secondary', type: 'button', onclick: () => use(d) }, d.dish)));
+          menuPick.querySelector('button').focus();
+        } catch (e) { menuStatus.textContent = ''; if (!e.handled && !e.cancelled) showError(err, e); }
+      });
+    }
+    const menuBtn = menuInput ? h('label', { class: 'btn secondary', for: menuId, id: 'ai-menu-photo' }, 'Add a menu photo') : null;
     const noteField = noteInput ? h('div', { class: 'field' }, h('label', { for: noteId }, 'Tell the AI more (optional)'), noteInput,
-      h('span', { class: 'hint', id: `${noteId}-hint` }, 'What the photo can\'t show: what a food is, how much, or what you left. Then tap Read again.')) : null;
+      h('span', { class: 'hint', id: `${noteId}-hint` }, 'What the photo can\'t show: what a food is, how much, or what you left. Then tap Read again.'),
+      h('div', { class: 'ai-menu-photo' }, menuInput, menuBtn, menuStatus), menuPick) : null;
     const ready = async () => {
       if (!file) { showError(err, 'Choose a photo first.'); return null; }
       if (!jpeg) jpeg = await prepareJpeg(file);
