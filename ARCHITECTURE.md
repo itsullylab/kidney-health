@@ -6955,3 +6955,40 @@ What the person paid for food, typed in or read from a receipt by the server's o
 * A meal or label sheet opened with a Scan photo has **Retake** (`KH.scan.open`). A meal answer has a scale panel
   (`KH.scale.bind`) that fills the chosen food's servings from its serving weight.
 
+## Health coach in Feed Me (2026-12-20)
+
+The owner asked that Feed Me not say "Care team". The screens keep one wording. `KH.ui.TEAM_WORDS` in `js/core.js` holds the
+general edition's rules, in order, longest phrase first: "Care team" becomes "Health coach", "people on your Care team" becomes
+"your health coaches", and a lowercase "care team" in advice becomes "doctor". The list is empty in Kidney Health. `rewordPage()`
+in `main.js` applies them to every text node and to `aria-label`, `placeholder`, `title` and `alt`, now and as screens draw (a
+MutationObserver). The iPad and Mac device name uses the same function. Server messages shown on the page are reworded too.
+`tests/js/health_coach_words.mjs` checks the rules in both editions.
+
+## Which AIs each feature may use (2026-12-20)
+
+The owner found the admin's AI table confusing: one route per feature, and an "Auto" nobody could explain. Each feature now
+has two ticks, Local AI and Cloud AI, stored in `ai.route_allow` (`AI_ROUTE_ALLOW`, default `both`). The route
+(`ai.route.*`) stays as what Auto uses and must fit the ticks: `routing.plan` refuses a route that uses an unticked AI, and
+`local_then_cloud` needs both. `route_choice.allowed_roles` is read on every request: a person's choice of an unticked AI is
+refused (409 `blocked_by_admin`) and a stored one is ignored, *Try another AI* gets 503 `blocked_by_admin`, and Auto never
+uses it (`route_choice.auto_role`). `GET /api/me/ai` → `route_choice.features[]` carries `allowed` and `auto`, so the switch
+can say what Auto means, leave a blocked feature on Auto, and hide a blocked AI. Lab report photos keep their own local-only
+rule and have no field.
+
+## iPhone setup order (2026-12-20)
+
+`js/views/welcome.js` now has five steps, in the owner's order: welcome and "Do you have a server?" (pairing, then
+`serverAccount.pull` and `loadProfile` so About you starts with the server's profile), About you, Backups and your other
+devices (iCloud backups include the log; the server is what keeps several devices in step; the app has no iCloud sync of its
+own), AI (one line per AI this device can use, privacy against accuracy; `PATCH /api/me/ai {opt_in: true}` only on **Turn on
+AI**, then the one switch), and Done. The sample data is a button on the first step.
+
+## One search on Add (2026-12-20)
+
+`runSearch` in `js/views/add.js` still asks `GET /api/foods` first. For a typed search (no category chip) it then adds, above
+the foods, the person's recipes (`GET /api/recipes?q=`), saved meals (the `state.meals` cache) and pantry items
+(`GET /api/pantry`) that match, and after 700 ms with no typing, up to 8 USDA results (`GET /api/foods/usda/search`) below
+them, leaving out any FoodData Central id already listed. Every row is tagged with its source (`SOURCE_TAG`). Each part checks
+`searchRequest`, so an older search never adds to a newer list. A USDA error adds nothing. The Search USDA button is gone; the
+USDA sheet opens from **More from USDA** (`KH.views.add.openUsda`). No new route.
+
