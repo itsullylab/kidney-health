@@ -735,7 +735,9 @@ AiProviderId = Annotated[int, Field(ge=0, le=1_000_000_000)]
 # Design note 32: a person the admin ticked ("May choose the server's local or cloud AI", users.can_choose_ai) may pick, per
 # feature, the server's local AI or its cloud AI instead of the admin's route, while the server switch is on. "default" keeps the
 # admin's route. Lab report photos have no field: they stay local or off for everyone (the model refuses "labs").
-AiPersonRoute = Literal["default", "local", "cloud"]
+# "local_then_cloud" (owner, 2026-12-21: "local and cloud", not only one): the local AI first and the cloud AI when it cannot
+# answer, as the admin route of that name.
+AiPersonRoute = Literal["default", "local", "cloud", "local_then_cloud"]
 
 
 class AiRouteChoice(BaseModel):
@@ -867,7 +869,7 @@ register(
         scope="instance",
         env="AI_PERSON_ROUTE_CHOICE_ENABLED",
         label="Let people pick the server's local or cloud AI",
-        help="On by default. Everyone can choose Auto, Local or Cloud for their own AI features, and the app tells them what each "
+        help="On by default. Everyone can tick Local, Cloud or both for their own AI features, and the app tells them what each "
         "feature sends to the cloud. A feature you switched off stays off, and lab report photos always stay on the local AI. "
         "Off: everyone but admins uses your routing.",
     ),
