@@ -653,6 +653,9 @@ PeriodSummary = {
       "assessment": "daily"                        // "daily" (K, Na, fluid, carbs) or "weekly_average" (P, protein, calories, calcium)
     }, ...
   },
+  "goals": {                                      // targets with only a minimum (never "over")
+    "fiber_g": {"target": 29, "average": 24, "fraction": 0.83, "days_reached": 2, "unknown_days": 0}
+  },
   "interdialytic": null,                          // or, when dialysis == hemodialysis and dialysis_days non-empty:
   // { "since": "2026-10-03", "days": 3, "next": "2026-10-06",
   //   "nutrients": { "potassium_mg": {"total": 7200, "limit": 7500, "fraction": 0.96, "level": "caution"},
@@ -1010,6 +1013,7 @@ app/static/
                         reader (MIT, ZXing-C++ Apache-2.0), pinned by SHA-256 in vendor/README.md (scripts/vendor_barcode.py)
   vendor/pdfjs-dist-6.4.299/pdf.min.mjs, pdf.worker.min.mjs, LICENSE   pdf.js (Apache-2.0, the legacy build), imported and started as a Worker
                         by js/engine/pdf_pages.js on the first lab report PDF only; not in sw.js's shell list; same pins and script
+  js/views/help.js      KH.help: "How to use this page", the ? in the header (see "How to use this page")
   js/learn.js           KH.learn: links into the handbook at /learn (M3; see "M3: the handbook at /learn")
   js/views/ai.js, css/ai.css   KH.ai: the optional AI UI (M2 ai; see "M2 API: AI and photos" → Frontend)
   js/views/ai_routing.js   KH.aiRouting: Server administration's "Which AI does each feature use?" table and a person's
@@ -3708,11 +3712,14 @@ Containerfiles, `js/learn.js`. People-facing: `handbook/docs/app/index.md`,
  "public_url": null,                  // HANDBOOK_PUBLIC_URL (http(s), normalised to end with "/"), for Settings → About
  "links": {"nutrients": {"potassium_mg": {"path": "eat/potassium/", "title": "Potassium"}, …},
            "flags": {"phosphate_additive": {…}, "avoid_ckd": {…}, "high_gi": {…}, "hypo_treatment": {…}, "potassium_additive": {…}},
-           "pages": {"home": {"path": "", …}, "targets": {…}, "first_setup": {…}, "get_help_now": {…}, "blood_potassium": {…}, "treating_a_low": {…}}}}
+           "pages": {"home": {"path": "", …}, "targets": {…}, "first_setup": {…}, "get_help_now": {…}, "blood_potassium": {…}, "treating_a_low": {…}}},
+ "pages": null}                       // general edition: every page its short handbook has, {path: title}
 ```
 
 `links` is `app/handbook.py` `LINKS`, built from `app/guidance/topics.py` (`TOPIC_PAGES`,
-`NUTRIENT_TOPIC`: the one slug table). Paths are relative to `url` and end with `/`. Demo mode
+`NUTRIENT_TOPIC`: the one slug table). The general edition (Feed Me) has a short handbook instead:
+`GENERAL_PAGES` lists its pages, `links` keeps only those, and `href()` answers `null` for any other page, so a
+link to a kidney page is left out. **Get help now** and **Treating a low** are always in it. Paths are relative to `url` and end with `/`. Demo mode
 (`js/mock/handbook.js`): `available: false, url: null` (no Learn links in the preview).
 
 ### Frontend (`js/learn.js`, `KH.learn`)
@@ -7029,3 +7036,27 @@ them, leaving out any FoodData Central id already listed. Every row is tagged wi
 `searchRequest`, so an older search never adds to a newer list. A USDA error adds nothing. The Search USDA button is gone; the
 USDA sheet opens from **More from USDA** (`KH.views.add.openUsda`). No new route.
 
+## How to use this page (`js/views/help.js`)
+
+The **?** in the header (`#help-open`, signed-in people only) opens `#sheet-help` for the page the person is on. It never opens
+by itself, and nothing is read or stored.
+
+* `TOPICS` has one list per view, one per Kitchen place, and `app` for the header and tabs. A new view needs a list.
+* `[[Name]]` in the text is the name of a button or card, drawn bold. `tests/test_help_ui.py` fails when the app no longer has
+  that name, or when a part that **Show me** points at (`at`) is gone. So renaming a button means updating its help.
+* `needs` leaves an item out while its part is hidden. `kidney`, `generalOnly` and `general` hold what differs in the general
+  edition. "Care team" and "iPhone" are reworded by `js/main.js` as on every other screen.
+* Below 820 px the ? takes the place of the book (`#learn-link`) in the header, and the sheet's last button opens the handbook.
+
+## Meal guidance in the general edition (Feed Me)
+
+`rules.general()` (`R.GENERAL` in the browser) reads `brand.EDITION` when it is called. In the general edition:
+
+* Potassium, phosphorus, phosphate additives and the "avoid with kidney disease" flag do not lower a food's score, and no reason
+  says "Low in potassium" or "Low in phosphorus". Sodium still counts.
+* A good source of fiber or potassium goes up and a portion high in saturated fat goes down (`GOOD_SOURCE`,
+  `GENERAL_SAT_FAT_HIGH_G`; FDA label rules, 21 CFR 101.54). The reason is "Good source of fiber (6 g)".
+* A potassium or phosphorus target with a minimum is a goal, so it takes no room from a meal. A plain limit the person typed still does.
+* The energy note, the additive insights and the notes under the Trends summary leave out their kidney text.
+
+The AI reason codes follow the same rule (`app/ai/guard.py` `true_reasons`, `js/engine/aimeal.js` `trueReasons`).

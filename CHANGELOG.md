@@ -9,6 +9,9 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ### Added
 
+* **How to use this page.** The **?** at the top of every page explains what you can do there. **Show me** takes you to each
+  part and marks it. **Help for another page** has the rest. On a phone the ? is where the book was, and the handbook opens
+  from its last button.
 * **Add a menu photo to a meal photo.** Take a photo, pick a saved one or use a screenshot of the menu. The AI lists the dishes it can read, you tap
   the one you had, and it goes into **Tell the AI more** for you to check.
 * **Make it has three groups and AI ideas.** Saved meals and recipes show as **Ready to make**, **Missing a few** or **Need to
@@ -46,6 +49,34 @@ the API. Security fixes are released as patch versions of the newest minor versi
 * **Add your shopping from photos.** Take or pick many photos at once. They are read one at a time, each with Try again
   and Retake, then everything found is in one list with its photo, how sure the AI was and the close matches.
 
+### Fixed
+
+* **Suggested targets save without a kidney stage.** With "No kidney disease" chosen, **Suggest targets** then **Save profile**
+  failed. Potassium, phosphorus and fluid also changed from amounts to reach into limits. They now have an "at least" and an
+  "at most" box.
+* **Sharing works without kidney disease.** The page of a person with "No kidney disease" failed to load for the people they
+  share with. One row in Settings also showed the word "null".
+* **The visit summary shows amounts to reach.** It said no target was set for goals such as protein or potassium.
+* **No carbohydrate warning per meal without diabetes.** Adding a food could warn about a meal goal the app does not show.
+* **Trends shows amounts to reach.** The period summary left out goals such as fiber. It now says how close you came and on how many days.
+* **New food has its own AI ticks,** and reading the label no longer replaces the name read from the front of the pack.
+* **A meal photo's answer scrolls into view** on a phone. Foods added as planned say so.
+* **Pantry:** an item added by hand starts with one pack, not "None left", and **Unlink** shows only when a food is linked.
+* **A recipe's name is at the top of its page** on phones and tablets.
+* **Shopping:** peanut butter and cream of wheat are no longer under dairy.
+* **A garlic clove is no longer the vegetable a meal is missing** in the meal ideas.
+* **The header fits small phones** in the demo.
+* **Add to pantry on the Add page opens the scanner again.** So does the Add to pantry shortcut on the iPhone.
+* **Kitchen → Pantry has the same scanner as Add,** for many barcodes and photos in a row.
+* **The Best before box fits the screen on an iPhone.** It ran off the right side and made the page slide.
+* **A product you scan and also photograph is added once.**
+* **Changing a pantry item in the iPhone app works.** Save, + and − said "item_id: Input should be a valid integer", and Remove
+  did nothing. The same mistake stopped deleting a Care team note, answering a suggestion, opening a recipe from your recipe app
+  and syncing a device from the iPhone. All of them reach your server now.
+* **Add a menu photo works in the iPhone app.** The app refused to send it before.
+* **Use AI features in the iPhone app shows on when your server's AI is on.** It no longer says the AI features are off on a
+  device that can't run Apple's AI while your server's AI works.
+
 ## 0.30.0 — 2026-12-20
 
 Receipts and prices, a recipe from a photo, and a Scan button that opens the camera straight away. One search on Add finds
@@ -59,16 +90,6 @@ local and cloud AI stay allowed for every feature.
 
 ### Fixed
 
-* **Add to pantry on the Add page opens the scanner again.** So does the Add to pantry shortcut on the iPhone.
-* **Kitchen → Pantry has the same scanner as Add,** for many barcodes and photos in a row.
-* **The Best before box fits the screen on an iPhone.** It ran off the right side and made the page slide.
-* **A product you scan and also photograph is added once.**
-* **Changing a pantry item in the iPhone app works.** Save, + and − said "item_id: Input should be a valid integer", and Remove
-  did nothing. The same mistake stopped deleting a Care team note, answering a suggestion, opening a recipe from your recipe app
-  and syncing a device from the iPhone. All of them reach your server now.
-* **Add a menu photo works in the iPhone app.** The app refused to send it before.
-* **Use AI features in the iPhone app shows on when your server's AI is on.** It no longer says the AI features are off on a
-  device that can't run Apple's AI while your server's AI works.
 * **Ask knows what day it is.** It used to guess, so "what did I eat yesterday?" could look at a day months away. Ask is
   now told today's date and yesterday's.
 * **The iPhone and iPad app use your server's AI even before you turn it on there.** Before, the app ignored the server's AI
