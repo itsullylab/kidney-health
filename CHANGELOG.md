@@ -9,6 +9,12 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ### Added
 
+* **Reply to a note.** Tap **Reply** under a note from your Care team. Only the person who wrote it sees your answer. You can change it
+  until they read it, and delete it any time. It works in the iPhone app too, once your server has this version. Schema step 64.
+* **Hear about new notes.** In **Settings → Care team**, tick email, notifications or both. You get at most one of each a day. It says
+  only that you have a new note. Both start off. Email needs `EMAIL_ENABLED`, and notifications need `REMINDERS_ENABLED`.
+* **Suggest a food swap.** Someone who may suggest meals can now suggest another food for one you planned. Your plan changes only when
+  you tap **Swap it**. Schema step 65.
 * **Ask without a server.** On an iPhone, iPad or Mac, Ask now works with no server. It uses Apple's AI on the device, your own key from
   an AI company, or the address of an AI you run, which you type in **Keys and services**. It reads the log on your device, checks every
   answer the way the server does, and shows a card before it saves anything. Tick the AIs to use on the Ask screen.
