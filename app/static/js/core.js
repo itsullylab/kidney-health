@@ -393,6 +393,10 @@
       const local = await net.intercept(method, path, body, opts);
       if (local !== undefined) return local;
     }
+    if (KH.webScale && path.startsWith('/api/scale') && !opts.toServer) { // a Bluetooth scale of this browser's own (js/web_scale.js)
+      const own = await KH.webScale.handle(method, path, () => request(method, path, body, { ...opts, toServer: true }));
+      if (own !== undefined) return own;
+    }
     const retry = (o) => request(method, path, body, o);
     const conditional = typeof opts.ifMatch === 'string' && VERSION_TEXT.test(opts.ifMatch) ? { 'If-Match': `"${opts.ifMatch}"` } : null;
     // A version that cannot be sent as a header is never sent as "no version": that would overwrite without a check.
@@ -672,8 +676,10 @@
     try { if (mode === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, mode); } catch (e) { /* storage unavailable */ }
     syncThemeControls(mode);
   }
-  $('#theme-toggle').addEventListener('click', () => applyTheme(effectiveTheme() === 'dark' ? 'light' : 'dark'));
-  $('#set-theme').addEventListener('change', (e) => applyTheme(e.target.value));
+  // A choice the page keeps itself changed: iCloud sync takes it to the person's other devices (js/mock/icloud_settings.js).
+  KH.prefChanged = () => { if (KH.mock && KH.mock.icloud) KH.mock.icloud.soon(); };
+  $('#theme-toggle').addEventListener('click', () => { applyTheme(effectiveTheme() === 'dark' ? 'light' : 'dark'); KH.prefChanged(); });
+  $('#set-theme').addEventListener('change', (e) => { applyTheme(e.target.value); KH.prefChanged(); });
   if (window.matchMedia) {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onScheme = () => syncThemeControls(null);

@@ -3,7 +3,7 @@
 One line per item, with the specification that defers it (the design notes are in
 [`docs/dev/research/`](dev/research/)). Items leave this list when they ship (move them to
 [CHANGELOG.md](../CHANGELOG.md)) or when the owner drops them. Each feature owner appends to its own
-section. Last reviewed for the v0.30.0 release (2026-12-20).
+section. Last reviewed for the v0.31.0 release (2026-12-24).
 
 ## First: daily logging you can trust (the owner, 2026-10-29)
 
@@ -82,7 +82,6 @@ apps, a Health export, lab PDFs on the local model); the clinician review below.
 
 ## Patient handbook at `/learn` (note 08)
 
-* A "finerenone" profile flag that warns on grapefruit, as the Kerendia label says — note 08 §4.10 "Idea for v0.4".
 * Spanish and other languages (page structure and slugs are language-neutral) — note 08 §6 risk 13 (v0.4, with Zensical or `mkdocs-static-i18n`).
 * Migrate from MkDocs + Material to Zensical once a Zensical ≥ 0.1 release passes the CI canary (`handbook-zensical`) and the `/learn` browser check, before Material's security fixes end (November 2026 at the earliest) — note 08 §4.1 and §6 risk 2.
 * Owner decisions before publishing: enable GitHub Pages (`HANDBOOK_PAGES=true`, needs a public repository or GitHub Pro/Team), then set `HANDBOOK_PUBLIC_URL` and the image's documentation label to the Pages URL — note 08 §4.8 "Owner setup", §7 Phase 0 and Phase 4.
@@ -91,8 +90,6 @@ apps, a Health export, lab PDFs on the local model); the clinician review below.
 
 ## Meal guidance (note 06)
 
-* Curated `typical_meals` tags on foods (breakfast foods at breakfast) beyond the slot-habit bonus — note 06 F10 ("deferred to v0.4").
-* Vegetarian and pescatarian patterns (per-food diet tags) in the guidance settings — note 06 §4.14 ("deferred to v0.4").
 * AI-written insights (v0.3 insights are rule-only; insights and low-treatment options are never sent to AI) — note 06 §3.6 and §4.13.
 * Dialysis-day eating patterns beyond the interdialytic allowance — note 06 §5 R12 ("revisit in v0.4").
 * An offline MILP experiment to measure how far the beam-search plans are from optimal — note 06 §3.1 option C ("could be an offline experiment"). The v0.3.0 review measured the beam against the exhaustive oracle of `tests/guidance/test_planner.py` on 160 seeded days: median 0.10 and at most 0.52 below it (the test bounds 40 days at 0.5).
@@ -132,15 +129,9 @@ apps, a Health export, lab PDFs on the local model); the clinician review below.
 
 Added 2026-10-07 after comparing similar projects (for example Kidney Advisor, a browser-only CKD tracker on GitHub Pages that imports Apple Health blood pressure, lab CSVs and patient-portal C-CDA files). Each needs a design note in `docs/dev/research/` before it is built; sizes are rough.
 
-* **iCloud sync between your own Apple devices, without a server** (the owner, 2026-12-20; both apps). Today the server keeps
-  devices in step and an iCloud backup holds the log. Large: CloudKit in the iPhone app, conflicts like the server sync, and
-  the iCloud capability on both App IDs.
-* **Cook together** (the owner, 2026-12-20; both apps). Several people in a household build one recipe or batch, such as a
-  soup, at the same time from their own devices. Each adds what they put in, typed or weighed on the scale, and every
-  ingredient shows who added it, so nobody has to pass a phone around. Builds on Cook a batch and households.
-* **Meal prep** (the owner, 2026-12-20; both apps). Plan prep for a week or any length of time, for parts of meals or whole
-  ones. For overnight oats, weigh the dry parts (oats, powders) into ready containers, then add the wet ones fast on the day.
-  Builds on Make it, Cook a batch, the scale, the pantry and Plan. Later: labels, freezer dates and a shopping list for the week.
+* **iCloud sync: what is left.** The food log, foods, saved meals, recipes, Journal notes and settings are built ([note 58](dev/research/58-icloud-sync.md)).
+  It shows once the iCloud capability is on the App ID. Later: weight and blood pressure through Apple Health, which Apple does allow,
+  and the pantry, shopping lists and meal prep.
 * **Ask in the iPhone and iPad app without a server** (the owner, 2026-12-20; both apps). Ask with Apple's on-device AI,
   your own AI key, or a local or cloud AI you point the app at, when no server is paired.
 * **Health-data imports: what is left.** A run on real files, because the samples are hand-written: a real Health export from an iPhone, chosen as the `export.zip` itself in Safari on the phone and in a desktop browser ([note 11](dev/research/11-reading-a-zip-in-the-browser.md): the tests build their own archives, so this is the only check on what Apple's archiver writes), and real C-CDA downloads from at least two patient portals (MyChart and one more) — look at what the headline says a real file skips and add a LOINC code only after the lookup in [`targets-and-labs.md`](targets-and-labs.md#in-the-app) (the owner; [`maintainers.md`](maintainers.md)). Not built: reading `export.xml`'s `ClinicalRecord` entries instead of the `clinical-records/` folder, and a "pick a folder" chooser (iOS Safari offers files only). ~~The organizer's `effectiveTime` for a result a portal puts only there~~: done, waiting for the next release. ~~Sending more than 1,000 rows in several requests~~: done, waiting for the next release. Open: the R2.1 definition page of the entries-optional results template (`…2.3`) could not be fetched, so that OID rests on HL7's own example and a second source.
@@ -174,13 +165,13 @@ Added 2026-10-07 after comparing similar projects (for example Kidney Advisor, a
   KitchenOwl and Grocy recipes in the menu, each ingredient checked ([note 42](dev/research/42-recipe-apps.md)). All four parts
   are in 0.27.0. Still to try: the links against running copies of those apps.
 * **Cook a batch (the owner's, 2026-12-13; [note 43](dev/research/43-cook-a-batch.md)).** Built: a pot made with Make it is saved
-  as a batch, and each bowl is logged by weight as its share of every food. A household can share its batches (below). Next: a
-  batch in the pantry, sync with the iPhone app and the export.
+  as a batch, and each bowl is logged by weight as its share of every food. A household can share its batches (below). A paired
+  iPhone uses the server's.
 * **The Kitchen Wall link (the owner's, 2026-12-14; [note 44](dev/research/44-kitchen-wall-link.md)).** Kitchen Wall, the
   family's wall screen, reads and changes the pantry and the meal plan. Both apps get it. Built: a household that shares one
-  pantry and its batches, each person keeping their own log; amounts in ml and pieces; the household's meal plan (no screen in
-  the app yet); the household's Kitchen Wall token and the wall's routes, including "cooked"
-  ([kitchen-wall.md](kitchen-wall.md)). Next: the change feed for the pantry and plan.
+  pantry and its batches, each person keeping their own log; amounts in ml and pieces; the household's meal plan, on Plan
+  and on the wall; the household's Kitchen Wall token and the wall's routes, including "cooked"
+  ([kitchen-wall.md](kitchen-wall.md)); the change feed; the menu, by what the pantry has.
 * **A kitchen scale that fills in the grams (the owner's, 2026-12-08).** You weigh the food, the app shows the live weight, and you
   tap to use it. Exact grams make potassium, phosphate and carbohydrate counts more accurate. Both apps need it
   ([two-apps.md](dev/two-apps.md)).

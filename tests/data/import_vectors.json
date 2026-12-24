@@ -42,7 +42,9 @@
    "pantry_links",
    "shopping_lists",
    "recipe_book",
-   "food_prices"
+   "food_prices",
+   "batches",
+   "preps"
   ],
   "max_depth": 32
  },
@@ -59237,7 +59239,7 @@
    "answer": {
     "status": 200,
     "body": {
-     "rules_version": "2026-12-24.1",
+     "rules_version": "2026-12-24.2",
      "foods": [
       {
        "name": "Banana, raw",
@@ -59259,7 +59261,7 @@
    "answer": {
     "status": 200,
     "body": {
-     "rules_version": "2026-12-24.1",
+     "rules_version": "2026-12-24.2",
      "limit": 1000,
      "not_for_me_limit": 500,
      "foods": [

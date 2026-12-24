@@ -300,6 +300,11 @@
             "title": "Instacart",
             "type": "boolean"
           },
+          "kitchen": {
+            "description": "The person's batches, preps and pots are on this server: the phone uses them instead of its own.",
+            "title": "Kitchen",
+            "type": "boolean"
+          },
           "list_sync": {
             "title": "List Sync",
             "type": "boolean"
@@ -339,6 +344,7 @@
           "instacart",
           "list_sync",
           "pantry",
+          "kitchen",
           "pantry_links",
           "recipe_apps"
         ],
@@ -2872,29 +2878,221 @@
         "title": "ConsentBody",
         "type": "object"
       },
-      "CookIn": {
-        "additionalProperties": false,
+      "Cook": {
         "properties": {
-          "date": {
-            "title": "Date",
+          "created_at": {
+            "title": "Created At",
             "type": "string"
           },
-          "meal": {
-            "enum": [
-              "breakfast",
-              "lunch",
-              "dinner",
-              "snack"
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CookItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "meal_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Meal",
+            "title": "Meal Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
             "type": "string"
           }
         },
         "required": [
-          "date",
-          "meal"
+          "id",
+          "name",
+          "meal_id",
+          "items",
+          "created_at",
+          "updated_at"
         ],
-        "title": "CookIn",
+        "title": "Cook",
+        "type": "object"
+      },
+      "CookItem": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "boolean"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "food_id": {
+            "title": "Food Id",
+            "type": "integer"
+          },
+          "food_name": {
+            "title": "Food Name",
+            "type": "string"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kidney_rating": {
+            "enum": [
+              "green",
+              "yellow",
+              "red"
+            ],
+            "title": "Kidney Rating",
+            "type": "string"
+          },
+          "nutrients": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Nutrients",
+            "type": "object"
+          },
+          "serving_desc": {
+            "title": "Serving Desc",
+            "type": "string"
+          },
+          "serving_g": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serving G"
+          },
+          "servings": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Servings"
+          }
+        },
+        "required": [
+          "food_id",
+          "food_name",
+          "servings",
+          "serving_desc",
+          "nutrients",
+          "kidney_rating",
+          "hidden",
+          "id",
+          "added",
+          "by"
+        ],
+        "title": "CookItem",
+        "type": "object"
+      },
+      "CookItemChange": {
+        "additionalProperties": false,
+        "properties": {
+          "adding": {
+            "default": false,
+            "title": "Adding",
+            "type": "boolean"
+          },
+          "servings": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Servings",
+            "type": "number"
+          }
+        },
+        "required": [
+          "servings"
+        ],
+        "title": "CookItemChange",
+        "type": "object"
+      },
+      "CookItemIn": {
+        "additionalProperties": false,
+        "properties": {
+          "food_id": {
+            "maximum": 9.223372036854776e+18,
+            "minimum": 1.0,
+            "title": "Food Id",
+            "type": "integer"
+          },
+          "servings": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Servings",
+            "type": "number"
+          }
+        },
+        "required": [
+          "food_id",
+          "servings"
+        ],
+        "title": "CookItemIn",
+        "type": "object"
+      },
+      "CookList": {
+        "properties": {
+          "cooks": {
+            "items": {
+              "$ref": "#/components/schemas/Cook"
+            },
+            "title": "Cooks",
+            "type": "array"
+          },
+          "shared": {
+            "title": "Shared",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cooks",
+          "shared"
+        ],
+        "title": "CookList",
         "type": "object"
       },
       "CookResult": {
@@ -3854,6 +4052,22 @@
         "title": "Draft",
         "type": "object"
       },
+      "EatResult": {
+        "properties": {
+          "logged": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Logged",
+            "type": "array"
+          }
+        },
+        "required": [
+          "logged"
+        ],
+        "title": "EatResult",
+        "type": "object"
+      },
       "EgfrResult": {
         "properties": {
           "category": {
@@ -4579,6 +4793,22 @@
           "screen"
         ],
         "title": "FeedbackCreate",
+        "type": "object"
+      },
+      "FinishIn": {
+        "additionalProperties": false,
+        "properties": {
+          "total_g": {
+            "maximum": 50000.0,
+            "minimum": 0.1,
+            "title": "Total G",
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_g"
+        ],
+        "title": "FinishIn",
         "type": "object"
       },
       "FitRecipeItem": {
@@ -6593,73 +6823,6 @@
           "readings"
         ],
         "title": "ImportedCounts",
-        "type": "object"
-      },
-      "Ingredient": {
-        "properties": {
-          "food_id": {
-            "title": "Food Id",
-            "type": "integer"
-          },
-          "grams": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Grams"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "note": {
-            "default": "",
-            "title": "Note",
-            "type": "string"
-          },
-          "section": {
-            "default": "",
-            "title": "Section",
-            "type": "string"
-          },
-          "serving_desc": {
-            "title": "Serving Desc",
-            "type": "string"
-          },
-          "servings": {
-            "title": "Servings",
-            "type": "number"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "to_buy_g": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "To Buy G"
-          }
-        },
-        "required": [
-          "food_id",
-          "name",
-          "servings",
-          "serving_desc",
-          "grams",
-          "status",
-          "to_buy_g"
-        ],
-        "title": "Ingredient",
         "type": "object"
       },
       "Insight": {
@@ -9324,6 +9487,165 @@
           "you"
         ],
         "title": "Member",
+        "type": "object"
+      },
+      "Menu": {
+        "properties": {
+          "has_pantry": {
+            "title": "Has Pantry",
+            "type": "boolean"
+          },
+          "home_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The home whose pantry was looked in: where the household is today.",
+            "title": "Home Id"
+          },
+          "menu": {
+            "items": {
+              "$ref": "#/components/schemas/MenuMeal"
+            },
+            "title": "Menu",
+            "type": "array"
+          }
+        },
+        "required": [
+          "menu",
+          "home_id",
+          "has_pantry"
+        ],
+        "title": "Menu",
+        "type": "object"
+      },
+      "MenuMeal": {
+        "properties": {
+          "by": {
+            "description": "Whose recipe it is.",
+            "title": "By",
+            "type": "string"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`ready`, `few` (one or two things missing) or `shop`. Null when the pantry is empty.",
+            "title": "Group"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/app__menu__Ingredient"
+            },
+            "title": "Ingredients",
+            "type": "array"
+          },
+          "meal_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The meal it is for, when its owner said so.",
+            "title": "Meal Hint"
+          },
+          "meal_id": {
+            "description": "Plan it with `POST plan`.",
+            "title": "Meal Id",
+            "type": "integer"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Changes when the photo does. Read it with `GET menu/{meal_id}/photo`.",
+            "title": "Photo"
+          },
+          "picture": {
+            "description": "A drawing for a dish with no photo: `plate`, `bowl`, `smoothie` or `oats-jar`.",
+            "title": "Picture",
+            "type": "string"
+          },
+          "servings_made": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servings Made"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps"
+          }
+        },
+        "required": [
+          "meal_id",
+          "name",
+          "by",
+          "meal_hint",
+          "group",
+          "missing",
+          "ingredients",
+          "servings_made",
+          "steps",
+          "source_url",
+          "picture",
+          "photo"
+        ],
+        "title": "MenuMeal",
         "type": "object"
       },
       "Meta": {
@@ -12029,70 +12351,6 @@
         "title": "PlanDaysResponse",
         "type": "object"
       },
-      "PlanIn": {
-        "additionalProperties": false,
-        "properties": {
-          "date": {
-            "title": "Date",
-            "type": "string"
-          },
-          "food_id": {
-            "anyOf": [
-              {
-                "maximum": 9.223372036854776e+18,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Food Id"
-          },
-          "meal": {
-            "enum": [
-              "breakfast",
-              "lunch",
-              "dinner",
-              "snack"
-            ],
-            "title": "Meal",
-            "type": "string"
-          },
-          "meal_id": {
-            "anyOf": [
-              {
-                "maximum": 9.223372036854776e+18,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Meal Id"
-          },
-          "note": {
-            "default": "",
-            "maxLength": 200,
-            "title": "Note",
-            "type": "string"
-          },
-          "servings": {
-            "default": 1.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 50.0,
-            "title": "Servings",
-            "type": "number"
-          }
-        },
-        "required": [
-          "date",
-          "meal"
-        ],
-        "title": "PlanIn",
-        "type": "object"
-      },
       "PlanList": {
         "properties": {
           "plan": {
@@ -12628,6 +12886,541 @@
           "learn_from_log"
         ],
         "title": "PreferenceList",
+        "type": "object"
+      },
+      "Prep": {
+        "properties": {
+          "best_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Before"
+          },
+          "containers": {
+            "title": "Containers",
+            "type": "integer"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/PrepDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "eaten": {
+            "title": "Eaten",
+            "type": "integer"
+          },
+          "gone": {
+            "title": "Gone",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PrepItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kidney_rating": {
+            "enum": [
+              "green",
+              "yellow",
+              "red"
+            ],
+            "title": "Kidney Rating",
+            "type": "string"
+          },
+          "left": {
+            "title": "Left",
+            "type": "integer"
+          },
+          "made_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made At"
+          },
+          "meal": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "title": "Meal",
+            "type": "string"
+          },
+          "meal_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meal Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "planned": {
+            "title": "Planned",
+            "type": "integer"
+          },
+          "prep_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prep On"
+          },
+          "totals": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Totals",
+            "type": "object"
+          },
+          "unknown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Unknown",
+            "type": "object"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "meal_id",
+          "items",
+          "containers",
+          "gone",
+          "eaten",
+          "planned",
+          "left",
+          "meal",
+          "place",
+          "prep_on",
+          "best_before",
+          "made_at",
+          "totals",
+          "unknown",
+          "kidney_rating",
+          "days",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Prep",
+        "type": "object"
+      },
+      "PrepChange": {
+        "additionalProperties": false,
+        "properties": {
+          "best_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Before"
+          },
+          "containers": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Containers",
+            "type": "integer"
+          },
+          "gone": {
+            "default": 0,
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Gone",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PrepItemIn"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "made": {
+            "default": false,
+            "title": "Made",
+            "type": "boolean"
+          },
+          "meal": {
+            "default": "breakfast",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "title": "Meal",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "place": {
+            "default": "fridge",
+            "enum": [
+              "fridge",
+              "freezer",
+              "cupboard"
+            ],
+            "title": "Place",
+            "type": "string"
+          },
+          "prep_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prep On"
+          }
+        },
+        "required": [
+          "name",
+          "items",
+          "containers"
+        ],
+        "title": "PrepChange",
+        "type": "object"
+      },
+      "PrepDay": {
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "meal": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "title": "Meal",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "eaten"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "meal",
+          "status"
+        ],
+        "title": "PrepDay",
+        "type": "object"
+      },
+      "PrepIn": {
+        "additionalProperties": false,
+        "properties": {
+          "best_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Before"
+          },
+          "containers": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Containers",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PrepItemIn"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "made": {
+            "default": false,
+            "title": "Made",
+            "type": "boolean"
+          },
+          "meal": {
+            "default": "breakfast",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "title": "Meal",
+            "type": "string"
+          },
+          "meal_id": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meal Id"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "place": {
+            "default": "fridge",
+            "enum": [
+              "fridge",
+              "freezer",
+              "cupboard"
+            ],
+            "title": "Place",
+            "type": "string"
+          },
+          "prep_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prep On"
+          }
+        },
+        "required": [
+          "name",
+          "items",
+          "containers"
+        ],
+        "title": "PrepIn",
+        "type": "object"
+      },
+      "PrepItem": {
+        "properties": {
+          "food_id": {
+            "title": "Food Id",
+            "type": "integer"
+          },
+          "food_name": {
+            "title": "Food Name",
+            "type": "string"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "kidney_rating": {
+            "enum": [
+              "green",
+              "yellow",
+              "red"
+            ],
+            "title": "Kidney Rating",
+            "type": "string"
+          },
+          "later": {
+            "title": "Later",
+            "type": "boolean"
+          },
+          "nutrients": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Nutrients",
+            "type": "object"
+          },
+          "serving_desc": {
+            "title": "Serving Desc",
+            "type": "string"
+          },
+          "serving_g": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serving G"
+          },
+          "servings": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Servings"
+          }
+        },
+        "required": [
+          "food_id",
+          "food_name",
+          "servings",
+          "serving_desc",
+          "nutrients",
+          "kidney_rating",
+          "hidden",
+          "later"
+        ],
+        "title": "PrepItem",
+        "type": "object"
+      },
+      "PrepItemIn": {
+        "additionalProperties": false,
+        "properties": {
+          "food_id": {
+            "maximum": 9.223372036854776e+18,
+            "minimum": 1.0,
+            "title": "Food Id",
+            "type": "integer"
+          },
+          "later": {
+            "default": false,
+            "title": "Later",
+            "type": "boolean"
+          },
+          "servings": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Servings",
+            "type": "number"
+          }
+        },
+        "required": [
+          "food_id",
+          "servings"
+        ],
+        "title": "PrepItemIn",
+        "type": "object"
+      },
+      "PrepList": {
+        "properties": {
+          "preps": {
+            "items": {
+              "$ref": "#/components/schemas/Prep"
+            },
+            "title": "Preps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "preps"
+        ],
+        "title": "PrepList",
+        "type": "object"
+      },
+      "PrepResult": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "prep": {
+            "$ref": "#/components/schemas/Prep"
+          }
+        },
+        "required": [
+          "entries",
+          "prep"
+        ],
+        "title": "PrepResult",
         "type": "object"
       },
       "PreviewItem": {
@@ -14068,7 +14861,7 @@
           },
           "ingredients": {
             "items": {
-              "$ref": "#/components/schemas/Ingredient"
+              "$ref": "#/components/schemas/app__recipes__Ingredient"
             },
             "title": "Ingredients",
             "type": "array"
@@ -14584,7 +15377,8 @@
             "enum": [
               "log_meal",
               "plan_tomorrow",
-              "weigh_in"
+              "weigh_in",
+              "meal_prep"
             ],
             "title": "Kind",
             "type": "string"
@@ -14750,7 +15544,8 @@
                 "enum": [
                   "log_meal",
                   "plan_tomorrow",
-                  "weigh_in"
+                  "weigh_in",
+                  "meal_prep"
                 ],
                 "type": "string"
               },
@@ -16193,6 +16988,20 @@
         "title": "ShortFood",
         "type": "object"
       },
+      "ShowIn": {
+        "additionalProperties": false,
+        "properties": {
+          "show": {
+            "title": "Show",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "show"
+        ],
+        "title": "ShowIn",
+        "type": "object"
+      },
       "StartOut": {
         "properties": {
           "url": {
@@ -17618,6 +18427,11 @@
             "title": "Enabled",
             "type": "boolean"
           },
+          "menu": {
+            "description": "The person's own recipes are on the menu a wall shows (`PUT /api/household/menu`).",
+            "title": "Menu",
+            "type": "boolean"
+          },
           "tokens": {
             "items": {
               "$ref": "#/components/schemas/TokenItem"
@@ -17628,7 +18442,8 @@
         },
         "required": [
           "enabled",
-          "tokens"
+          "tokens",
+          "menu"
         ],
         "title": "TokenList",
         "type": "object"
@@ -18736,6 +19551,50 @@
         "title": "SyncCounts",
         "type": "object"
       },
+      "app__cooks__CookIn": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CookItemIn"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items"
+          },
+          "meal_id": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meal Id"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CookIn",
+        "type": "object"
+      },
       "app__devices__api__ConnectionOut": {
         "properties": {
           "connected_at": {
@@ -18824,6 +19683,109 @@
           "left_out"
         ],
         "title": "SyncCounts",
+        "type": "object"
+      },
+      "app__household_plan__CookIn": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "meal": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "title": "Meal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "meal"
+        ],
+        "title": "CookIn",
+        "type": "object"
+      },
+      "app__household_plan__EatIn": {
+        "additionalProperties": false,
+        "properties": {
+          "servings": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 50.0,
+            "title": "Servings",
+            "type": "number"
+          }
+        },
+        "title": "EatIn",
+        "type": "object"
+      },
+      "app__household_plan__PlanIn": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "food_id": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Id"
+          },
+          "meal": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "title": "Meal",
+            "type": "string"
+          },
+          "meal_id": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meal Id"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Note",
+            "type": "string"
+          },
+          "servings": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 50.0,
+            "title": "Servings",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "meal"
+        ],
+        "title": "PlanIn",
         "type": "object"
       },
       "app__instacart__PreviewOut": {
@@ -19180,6 +20142,41 @@
         "title": "TestOut",
         "type": "object"
       },
+      "app__menu__Ingredient": {
+        "properties": {
+          "grams": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grams"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "serving_desc": {
+            "title": "Serving Desc",
+            "type": "string"
+          },
+          "servings": {
+            "title": "Servings",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "servings",
+          "serving_desc",
+          "grams"
+        ],
+        "title": "Ingredient",
+        "type": "object"
+      },
       "app__pantry_links__TestOut": {
         "properties": {
           "error": {
@@ -19220,6 +20217,150 @@
         ],
         "title": "TestOut",
         "type": "object"
+      },
+      "app__preps__EatIn": {
+        "additionalProperties": false,
+        "properties": {
+          "amounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amounts"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "meal": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "title": "Meal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "meal"
+        ],
+        "title": "EatIn",
+        "type": "object"
+      },
+      "app__preps__PlanIn": {
+        "additionalProperties": false,
+        "properties": {
+          "dates": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 31,
+            "minItems": 1,
+            "title": "Dates",
+            "type": "array"
+          },
+          "meal": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "title": "Meal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dates",
+          "meal"
+        ],
+        "title": "PlanIn",
+        "type": "object"
+      },
+      "app__recipes__Ingredient": {
+        "properties": {
+          "food_id": {
+            "title": "Food Id",
+            "type": "integer"
+          },
+          "grams": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grams"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "section": {
+            "default": "",
+            "title": "Section",
+            "type": "string"
+          },
+          "serving_desc": {
+            "title": "Serving Desc",
+            "type": "string"
+          },
+          "servings": {
+            "title": "Servings",
+            "type": "number"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "to_buy_g": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Buy G"
+          }
+        },
+        "required": [
+          "food_id",
+          "name",
+          "servings",
+          "serving_desc",
+          "grams",
+          "status",
+          "to_buy_g"
+        ],
+        "title": "Ingredient",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -19252,7 +20393,7 @@
   "info": {
     "description": "Self-hosted food log with renal-diet and type 1 diabetes nutrient warnings, meal planning and period summaries.\n\nThis document is checked in as `docs/api/openapi.json`. `info.version` is the app's version; `info.x-api-version` is the API version, an integer that is raised only for a breaking change. Every error answer is `{\"detail\": string, ...}`; request validation is **400** with `errors`, never 422. Sign in with `POST /api/auth/login` (a cookie, see the `session` scheme); `/mcp` and `/push/v1/body` take bearer tokens.",
     "title": "Kidney Health Food Log",
-    "version": "0.30.0",
+    "version": "0.31.0",
     "x-api-version": 1
   },
   "openapi": "3.1.0",
@@ -24612,6 +25753,449 @@
         ]
       }
     },
+    "/api/cooks": {
+      "get": {
+        "operationId": "cooks_list_cooks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List Cooks",
+        "tags": [
+          "cooks"
+        ]
+      },
+      "post": {
+        "operationId": "cooks_create_cook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__cooks__CookIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cook"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Create Cook",
+        "tags": [
+          "cooks"
+        ]
+      }
+    },
+    "/api/cooks/{cook_id}": {
+      "delete": {
+        "operationId": "cooks_delete_cook",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cook_id",
+            "required": true,
+            "schema": {
+              "title": "Cook Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete Cook",
+        "tags": [
+          "cooks"
+        ]
+      },
+      "get": {
+        "operationId": "cooks_get_cook",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cook_id",
+            "required": true,
+            "schema": {
+              "title": "Cook Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cook"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Get Cook",
+        "tags": [
+          "cooks"
+        ]
+      }
+    },
+    "/api/cooks/{cook_id}/finish": {
+      "post": {
+        "description": "The pot as a batch: what was put in, each food once. What nobody added is left out.",
+        "operationId": "cooks_finish_cook",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cook_id",
+            "required": true,
+            "schema": {
+              "title": "Cook Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Batch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Finish Cook",
+        "tags": [
+          "cooks"
+        ]
+      }
+    },
+    "/api/cooks/{cook_id}/items": {
+      "post": {
+        "operationId": "cooks_add_item",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cook_id",
+            "required": true,
+            "schema": {
+              "title": "Cook Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CookItemIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cook"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Add Item",
+        "tags": [
+          "cooks"
+        ]
+      }
+    },
+    "/api/cooks/{cook_id}/items/{item_id}": {
+      "delete": {
+        "operationId": "cooks_remove_item",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cook_id",
+            "required": true,
+            "schema": {
+              "title": "Cook Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cook"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Remove Item",
+        "tags": [
+          "cooks"
+        ]
+      },
+      "put": {
+        "operationId": "cooks_change_item",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cook_id",
+            "required": true,
+            "schema": {
+              "title": "Cook Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CookItemChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cook"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change Item",
+        "tags": [
+          "cooks"
+        ]
+      }
+    },
     "/api/devices": {
       "get": {
         "operationId": "devices_list_devices",
@@ -28170,6 +29754,83 @@
         ]
       }
     },
+    "/api/household/menu": {
+      "get": {
+        "operationId": "household_read_menu",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Menu"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Read Menu",
+        "tags": [
+          "household"
+        ]
+      },
+      "put": {
+        "operationId": "household_show_mine",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Show Mine",
+        "tags": [
+          "household"
+        ]
+      }
+    },
     "/api/household/plan": {
       "get": {
         "operationId": "household_list_plan",
@@ -28233,7 +29894,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlanIn"
+                "$ref": "#/components/schemas/app__household_plan__PlanIn"
               }
             }
           },
@@ -28284,7 +29945,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CookIn"
+                "$ref": "#/components/schemas/app__household_plan__CookIn"
               }
             }
           },
@@ -28431,6 +30092,72 @@
           }
         ],
         "summary": "Change Plan",
+        "tags": [
+          "household"
+        ]
+      }
+    },
+    "/api/household/plan/{row_id}/eat": {
+      "post": {
+        "description": "``servings`` of a planned meal in the person's own log, on its day and meal. Nobody else's log changes, nor the plan.",
+        "operationId": "household_eat",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "row_id",
+            "required": true,
+            "schema": {
+              "title": "Row Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__household_plan__EatIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EatResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Eat",
         "tags": [
           "household"
         ]
@@ -34107,6 +35834,328 @@
         "summary": "Shopping List",
         "tags": [
           "plan"
+        ]
+      }
+    },
+    "/api/preps": {
+      "get": {
+        "operationId": "preps_list_preps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List Preps",
+        "tags": [
+          "preps"
+        ]
+      },
+      "post": {
+        "operationId": "preps_create_prep",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prep"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Create Prep",
+        "tags": [
+          "preps"
+        ]
+      }
+    },
+    "/api/preps/{prep_id}": {
+      "delete": {
+        "operationId": "preps_delete_prep",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prep_id",
+            "required": true,
+            "schema": {
+              "title": "Prep Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete Prep",
+        "tags": [
+          "preps"
+        ]
+      },
+      "put": {
+        "operationId": "preps_change_prep",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prep_id",
+            "required": true,
+            "schema": {
+              "title": "Prep Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prep"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change Prep",
+        "tags": [
+          "preps"
+        ]
+      }
+    },
+    "/api/preps/{prep_id}/eat": {
+      "post": {
+        "operationId": "preps_eat_prep",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prep_id",
+            "required": true,
+            "schema": {
+              "title": "Prep Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__preps__EatIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Eat Prep",
+        "tags": [
+          "preps"
+        ]
+      }
+    },
+    "/api/preps/{prep_id}/plan": {
+      "post": {
+        "operationId": "preps_plan_prep",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prep_id",
+            "required": true,
+            "schema": {
+              "title": "Prep Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__preps__PlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Plan Prep",
+        "tags": [
+          "preps"
         ]
       }
     },
@@ -40611,6 +42660,94 @@
         ]
       }
     },
+    "/push/v1/kitchen/menu": {
+      "get": {
+        "description": "The saved meals and recipes of the people who show theirs: names, ingredients, steps and links. Never nutrition or notes.",
+        "operationId": "kitchen_wall_menu",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Menu"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/BearerUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "kitchenToken": []
+          }
+        ],
+        "summary": "The dishes to pick from, by what the pantry holds",
+        "tags": [
+          "kitchen"
+        ]
+      }
+    },
+    "/push/v1/kitchen/menu/{meal_id}/photo": {
+      "get": {
+        "operationId": "kitchen_wall_menu_photo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meal_id",
+            "required": true,
+            "schema": {
+              "title": "Meal Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/BearerUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "kitchenToken": []
+          }
+        ],
+        "summary": "The photo of a dish on the menu",
+        "tags": [
+          "kitchen"
+        ]
+      }
+    },
     "/push/v1/kitchen/pantry": {
       "get": {
         "operationId": "kitchen_wall_pantry",
@@ -40943,7 +43080,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlanIn"
+                "$ref": "#/components/schemas/app__household_plan__PlanIn"
               }
             }
           },
@@ -40981,7 +43118,7 @@
             "kitchenToken": []
           }
         ],
-        "summary": "Plan a food or saved meal for a day",
+        "summary": "Plan a food, a saved meal or a dish on the menu for a day",
         "tags": [
           "kitchen"
         ]
@@ -40995,7 +43132,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CookIn"
+                "$ref": "#/components/schemas/app__household_plan__CookIn"
               }
             }
           },

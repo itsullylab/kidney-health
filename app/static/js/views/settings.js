@@ -31,7 +31,7 @@
   const REG = KH.settings;
 
   // Kept equal to APP_VERSION in app/main.py (tests/test_settings_ui.py).
-  const APP_VERSION = '0.30.0';
+  const APP_VERSION = '0.31.0';
 
   const A = {
     sessions: () => request('GET', '/api/me/sessions'),
@@ -660,7 +660,7 @@
     browser: 'This browser cannot open a .zip here. Open the .zip on your device and choose the export.json inside it.',
   };
   // Parts of an export the import never reads (AI activity, sign-in activity, the account itself): not even sent.
-  const IMPORT_NEVER_SENT = ['user', 'ai_audit', 'activity', 'ai_usage', 'ai_consents', 'ai_provider', 'activity_days', 'activity_workouts', 'activity_extra', 'care_suggestions', 'reminders', 'care_notes', 'pantry_links', 'shopping_lists', 'recipe_book', 'food_prices'];
+  const IMPORT_NEVER_SENT = ['user', 'ai_audit', 'activity', 'ai_usage', 'ai_consents', 'ai_provider', 'activity_days', 'activity_workouts', 'activity_extra', 'care_suggestions', 'reminders', 'care_notes', 'pantry_links', 'shopping_lists', 'recipe_book', 'food_prices', 'batches', 'preps'];
   const IMPORT_KINDS = [
     ['log_entries', 'log entry', 'log entries'],
     ['custom_foods', 'food of yours', 'foods of yours'],
@@ -1756,6 +1756,14 @@
     deleted_there: { title: () => 'Deleted on your server, changed on this iPhone', server: null, mine: 'On this iPhone',
       keep: 'Delete it here', use: 'Keep this iPhone\'s', hint: (x) => `${x.name} was deleted on your server. Keep this iPhone's copy to send it again.` },
   };
+  // The same cards for iCloud sync (js/mock/icloud_sync.js, design note 58): the other copy came from another of the person's devices.
+  const REVIEW_ICLOUD = {
+    conflict: { ...REVIEW.conflict, server: 'Saved on the other device' },
+    differ: { ...REVIEW.differ, title: () => 'Two of your devices differ', server: 'On the other device', keep: 'Keep the other one',
+      hint: (x) => `${x.name} is different on each. Until you choose, the other device's copy is shown.` },
+    deleted_there: { ...REVIEW.deleted_there, title: () => 'Deleted on another device, changed on this iPhone',
+      hint: (x) => `${x.name} was deleted on another of your devices. Keep this iPhone's copy to send it again.` },
+  };
   function reviewSide(title, lines, against) {
     const dl = h('dl', { class: 'conflict-lines' });
     lines.forEach(([label, value], i) => {
@@ -1765,7 +1773,7 @@
     return h('div', { class: 'conflict-side' }, h('p', { class: 'conflict-side-title' }, title), dl);
   }
   function reviewCard(C, x) {
-    const t = REVIEW[x.type];
+    const t = (C === (KH.mock && KH.mock.icloud) ? REVIEW_ICLOUD : REVIEW)[x.type];
     const server = x.server.length ? x.server : null;
     const mine = x.mine.length ? x.mine : null;
     const sides = h('div', { class: 'conflict-sides' },
@@ -1959,6 +1967,76 @@
         + 'This iPhone\'s own settings, such as the theme, the camera and its keys, stay on this iPhone.'));
     return [subtitle('Your server', 'set-server-sync-h'), box];
   }
+  // The same log on the person's own devices through iCloud (design note 58; js/mock/icloud_sync.js). Shown only where the app can
+  // use iCloud, and while no server is paired, since a server keeps the devices in step itself.
+  const ICLOUD_GOES = 'Your food log, your own foods, your saved meals and recipes, the notes in your Journal, and your settings go to your iCloud, '
+    + 'encrypted, and to your other devices where you turn this on.';
+  const ICLOUD_STAYS = `Weight, blood pressure, ${KH.brand && KH.brand.edition === 'general' ? '' : 'lab results, '}symptoms, mood, energy, sleep, your profile and goals, No grapefruit, and food marked as treating a low stay on this iPhone. `
+    + 'Apple does not let apps keep health information in iCloud. Keys and passwords stay here too.';
+  function icloudBlock(stops) {
+    const I = KH.mock.icloud;
+    const A = KH.mock.serverApi || null;
+    const box = h('div', { role: 'region', 'aria-labelledby': 'set-icloud-h', id: 'set-icloud' });
+    const head = subtitle('iCloud', 'set-icloud-h');
+    const info = h('div', {});
+    const said = h('p', { class: 'sr-only', id: 'set-icloud-live', role: 'status' });
+    const foot = h('div', { class: 'settings-actions' }); // drawn again only when it goes on or off, so a button keeps the focus
+    let shown = null;
+    const buttons = (on) => {
+      if (shown === on) return;
+      shown = on;
+      if (!on) {
+        foot.replaceChildren(action('Turn on iCloud sync', 'primary', async () => { const s = await I.turnOn(); said.textContent = s.message || 'iCloud sync is on.'; },
+          { id: 'set-icloud-on' }));
+        return;
+      }
+      foot.replaceChildren(
+        action('Sync now', 'secondary', async () => { said.textContent = ''; const s = await I.run({ force: true }); said.textContent = s.message || 'Sync finished.'; },
+          { id: 'set-icloud-now' }),
+        action('Turn off', 'secondary', async () => { await I.turnOff(); toast('iCloud sync is off on this iPhone. Your log stays here.', 'ok'); }, { id: 'set-icloud-off' }),
+        action('Delete the iCloud copy', 'danger', async (btn) => {
+          KH.confirm.inline(foot, btn, {
+            message: 'Delete the copy of your log in iCloud and turn iCloud sync off? Each of your devices keeps the log it has.',
+            confirmText: 'Delete the copy',
+            onConfirm: async () => { const r = await I.erase(); toast(r.message || 'The copy in iCloud was deleted.', r.ok ? 'ok' : 'error'); return true; },
+          });
+        }, { id: 'set-icloud-erase' }));
+    };
+    const draw = () => {
+      const s = I.status();
+      const paired = !!(A && A.pairedHost());
+      const hidden = !s.on && (!s.available || paired) && !s.message;
+      head.hidden = hidden; box.hidden = hidden;
+      if (hidden) return;
+      const parts = [];
+      if (s.on) {
+        parts.push(kv([['Last synced', s.syncedAt ? fmtDateTime(s.syncedAt) : 'Not yet'],
+          ['Waiting to be sent', s.waiting ? (s.waiting === 1 ? '1 change' : `${s.waiting} changes`) : 'Nothing']]));
+        if (s.running) parts.push(h('p', { class: 'setting-status' }, 'Syncing…'));
+      }
+      if (s.message && s.outcome !== 'done') parts.push(h('p', { class: 'setting-status', id: 'set-icloud-msg' }, s.message));
+      if (s.notices.length) {
+        parts.push(h('ul', { class: 'list', id: 'set-icloud-notices' }, ...s.notices.slice(-10).map((t) => h('li', {}, h('span', { class: 'row-title' }, t)))),
+          h('div', { class: 'settings-actions' }, action('OK', 'secondary', async () => { await I.clearNotices(); })));
+      }
+      if (s.on && s.items.length) {
+        parts.push(h('h4', { id: 'set-icloud-review-h', tabindex: '-1' }, `${s.items.length} to review`),
+          h('ul', { class: 'outbox-list', 'aria-labelledby': 'set-icloud-review-h' }, ...s.items.map((x) => reviewCard(I, x))));
+      }
+      if (s.refused.length) {
+        parts.push(h('p', {}, 'These could not go to iCloud. They stay on this iPhone:'), h('ul', { class: 'list', id: 'set-icloud-refused' },
+          ...s.refused.slice(0, 10).map((x) => h('li', {}, h('span', { class: 'row-title' }, x.text), h('span', { class: 'row-sub' }, x.why)))));
+      }
+      info.replaceChildren(...parts);
+      buttons(s.on);
+    };
+    box.append(info, foot, said, h('p', { class: 'hint' }, ICLOUD_GOES), h('p', { class: 'hint' }, ICLOUD_STAYS));
+    draw();
+    stops.push(I.subscribe(draw));
+    if (A) stops.push(A.subscribe(draw));
+    I.check().then(draw, () => null);
+    return [head, box];
+  }
   let deviceRender = 0;
   let deviceStop = null; // stops the shown outbox list's live updates when a newer render replaces it
   async function renderDevice() {
@@ -1994,14 +2072,17 @@
           { id: 'set-phone-settings' }), action('Keys and services', 'secondary', async () => { phone.postMessage('keys'); },
           { id: 'set-phone-keys' })));
       }
+      if (KH.mock && KH.mock.icloud) out.append(...icloudBlock(stops));
       if (KH.mock && KH.mock.serverSync) out.append(...serverSyncBlock(stops));
       // The first-start setup again, and starting over (owner, 2026-11-21: the sample data only as a choice).
       const foot = h('div', { class: 'sheet-foot settings-actions' });
+      // Starting over turns iCloud sync off here (its state is part of the log) and deletes nothing in iCloud.
+      const cloudStays = () => (KH.mock.icloud && KH.mock.icloud.status().on ? ' The copy in iCloud stays, and comes back if you turn iCloud sync on again. To remove it too, tap Delete the iCloud copy first.' : '');
       const restart = (sample) => async (btn) => {
         KH.confirm.inline(foot, btn, {
-          message: sample
+          message: `${sample
             ? 'Replace everything on this iPhone with the sample data? Your own log is deleted. Export your data first if you want to keep it.'
-            : 'Delete everything on this iPhone and start with an empty log? This cannot be undone. Export your data first if you want to keep it.',
+            : 'Delete everything on this iPhone and start with an empty log? This cannot be undone. Export your data first if you want to keep it.'}${cloudStays()}`,
           confirmText: sample ? 'Use the sample data' : 'Delete and start over',
           onConfirm: async () => { await KH.mock.local.restart({ sample }); window.location.reload(); },
         });
@@ -2961,7 +3042,7 @@
     let phone = null;
     if (bridge) { try { phone = await bridge.postMessage({ kind: 'scaleStatus' }); } catch (e) { phone = null; } }
     if (ticket !== scalesDraw) return;
-    const scales = (view && view.available && Array.isArray(view.scales) ? view.scales : []).filter((x) => x.id !== 'phone');
+    const scales = (view && view.available && Array.isArray(view.scales) ? view.scales : []).filter((x) => x.id !== 'phone' && x.id !== 'ble');
     clear(body);
     if (scales.length) {
       body.append(h('p', {}, scales.length === 1 ? 'Your scale:' : 'Your scales. Pick one when you weigh:'),
@@ -2980,7 +3061,23 @@
       body.append(h('label', { class: 'check', for: id }, box, h('span', { class: 'check-text' }, 'Use a Bluetooth scale with this iPhone',
         h('span', { class: 'hint', id: `${id}-help` }, 'For a Half Decent Scale or an Arboleaf CK10A. Turn it off if you have no scale, and the scale button goes away. Your server\'s scales work either way.'))));
     }
-    const show = !!(scales.length || (bridge && phone && phone.ok));
+    const web = KH.webScale && KH.webScale.supported() ? KH.webScale : null;
+    if (web) {
+      const err = formError();
+      const known = web.known();
+      const connect = action(known ? 'Connect again' : 'Connect a Bluetooth scale', 'secondary', async () => {
+        clear(err);
+        try { await web.connect(); toast('The scale is connected.', 'ok'); renderScales(); } catch (e) {
+          if (e && e.name === 'NotFoundError') return; // the person closed the browser's list
+          showFormError(err, new Error('The scale did not connect. Check that Bluetooth is on and the scale is awake, then try again.'));
+        }
+      }, { id: 'set-scales-ble' });
+      const off = known ? action('Stop using it', 'secondary', async () => { web.forget(); renderScales(); }, { id: 'set-scales-ble-off' }) : null;
+      body.append(h('p', {}, known ? 'This browser uses a Bluetooth scale.' : 'You can weigh with a Bluetooth scale on this device.'),
+        h('div', { class: 'settings-actions' }, connect, off), err,
+        h('p', { class: 'hint' }, 'For a Half Decent Scale or an Arboleaf CK10A. Your browser asks which scale to use, once each visit.'));
+    }
+    const show = !!(scales.length || web || (bridge && phone && phone.ok));
     if (sec.hidden === !show) return;
     sec.hidden = !show;
     renderNav();

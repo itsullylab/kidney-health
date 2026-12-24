@@ -23,9 +23,12 @@ from . import making  # schema step 40: /api/meals/{id}/photo and /make-order (d
 from . import pantry  # schema step 41: /api/pantry (design note 41)
 from . import pantry_links  # /api/pantry/links: Grocy and Tandoor (design note 41 §5)
 from . import batches  # schema step 42: /api/batches (design note 43, Cook a batch)
+from . import cooks  # schema step 61: /api/cooks (design note 57, Cook together)
+from . import preps  # schema step 60: /api/preps (design note 56, Meal prep)
 from . import household  # schema step 43: /api/household, a shared pantry and batches (design note 44 §2.1)
 from . import household_plan  # schema step 44: /api/household/plan, the household's meal plan (design note 44)
 from . import homes  # schema step 48: /api/household/homes and /days, a pantry in each home (design note 47)
+from . import menu  # schema step 62: whose recipes are on the household's menu (design note 44 §7)
 from . import kitchen  # schema step 45: the household's Kitchen Wall, its tokens and /push/v1/kitchen/ (design note 44 §3)
 from . import recipe_apps  # /api/recipe-apps: recipes from Mealie, Tandoor, KitchenOwl, Grocy (design note 42)
 from . import labs  # M2 targets: /api/labs
@@ -72,7 +75,7 @@ from .settings_store import SettingsStore, default_store
 
 logger = logging.getLogger(brand.LOGGER_NAME)
 
-APP_VERSION = "0.30.0"
+APP_VERSION = "0.31.0"
 STATIC_DIR = DEFAULT_STATIC_DIR
 
 
@@ -217,7 +220,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(pantry.router)
     app.include_router(pantry_links.router)
     app.include_router(batches.router)
+    app.include_router(preps.router)
+    app.include_router(cooks.router)
     app.include_router(household_plan.router)
+    app.include_router(menu.router)
     app.include_router(kitchen.tokens_router)
     app.include_router(kitchen.router)
     app.include_router(household.router)

@@ -2067,7 +2067,7 @@ nothing. `preference` is validated by the API (`like`, `less`, `not_for_me`, `ne
 one clear), `guidance.plan_days_ai_max` (instance, 31, 1–90, env `PLAN_DAYS_AI_MAX`: the cap for a plan whose ideas come from
 AI, never above `plan_days_max`; the several-days plan uses no AI yet, design note 23 §12.1), and the person's object
 `guidance` (scope `user`): `{enabled: true,
-carb_tolerance_g: 10 (5–20), hypo_dose_g: 15 (5–30), exclude_categories: [] (≤ 50), show_plan_builder:
+carb_tolerance_g: 10 (5–20), hypo_dose_g: 15 (5–30), exclude_categories: [] (≤ 50), eating_pattern: everything | pescatarian | vegetarian, no_grapefruit: false, show_plan_builder:
 true, show_insights: true, ai_enrich: false, learn_from_log: true, like_categories: [] (≤ 50),
 less_categories: [] (≤ 50), hidden_usual_meals: [] (≤ 50 usual-meal keys of at most 400 characters),
 plan_repeat_meals: [] (≤ 4 meals), plan_snack: false, repeat_ok_foods: [] (≤ 200 food ids), repeat_ok_meals: [] (≤ 100 saved
@@ -2229,7 +2229,8 @@ note 06 §4.12's 200 ms p95 in Chromium with 4× CPU throttling (numbers in `doc
   foods under **More like this**, **Less often** and **Not for me** (a row each with **Remove** / **Suggest again**, the "⋯" menu
   and the counts against 1,000 and 500), **Kinds of food** (a radio group per category: *None*, *Like*, *Less often*, *Never
   suggest*; each change saves the whole `guidance` object with `PATCH /api/me/settings`, `like_categories`, `less_categories` and
-  `exclude_categories`; this replaces the old "Never suggest" checkboxes), the **Learn from my log** switch ("Off: suggestions use
+  `exclude_categories`; this replaces the old "Never suggest" checkboxes), **How I eat** (`eating_pattern`; `app/guidance/pattern.py`
+  finds meat and fish by a food's name and group, and the loader adds those foods to the ones left out, never one for a low), the **Learn from my log** switch ("Off: suggestions use
   only your limits and variety, not what you usually eat."), **Learned from your log** (items by kind with their `reason` and
   effect; a food has **Keep** (`PUT like`, or `less` when the effect is `less`) and **Stop using this** (`PUT neutral`); a usual
   meal has **Save as a meal** (`KH.views.plan.openMealEditor(null, trigger, draft)`: the foods and servings are read from the
@@ -5969,7 +5970,7 @@ Built 2026-11-07, not yet released. Schema step 34. A person adds an email in Se
 ## Reminders by phone notification (design note 35)
 
 Built 2026-11-12, not yet released. Schema step 35. A person turns on notifications on each phone or computer in Settings →
-Reminders and sets times to log a meal, plan tomorrow or log their weight. Off unless the operator sets `REMINDERS_ENABLED`.
+Reminders and sets times to log a meal, plan tomorrow, log their weight or prep meals (`meal_prep`, schema step 63). Off unless the operator sets `REMINDERS_ENABLED`.
 **Reminders are a convenience. Do not rely on them for low blood sugar; use your CGM's alerts.** There is no kind about lows,
 insulin, medicines or glucose (a CHECK on `reminders.kind`), never dosing, and the words are generic.
 
@@ -5991,7 +5992,7 @@ insulin, medicines or glucose (a CHECK on `reminders.kind`), never dosing, and t
   `busy`, `rejected`, `bad_answer`, `blocked`, `timeout`, `unreachable`.
 * **The message**: Declarative Web Push `{"web_push": 8030, "notification": {title, body, navigate, lang: "en"}}`. `title` is the
   instance name when the admin changed it, else "Food log" (the default "Kidney Health" names a condition). `body`: "Time to log
-  breakfast." / lunch / dinner / "Time to log a snack.", "Time to plan tomorrow's meals.", "Time to log your weight.", the test
+  breakfast." / lunch / dinner / "Time to log a snack.", "Time to plan tomorrow's meals.", "Time to log your weight.", "Time to prep your meals.", the test
   "This is a test. Your reminders will look like this.". `navigate`: `<PUBLIC_URL>/#add`, `#plan`, `#today`, `#settings`.
 * **The loop** (`app/reminders.py` `loop`, started in the lifespan only when on): 20 s after start, then at each minute. `run_due`
   finds enabled reminders of active, non-test people who have a device; `is_due`: the reminder's day bit in its time zone, and the
@@ -6575,7 +6576,8 @@ A pot of soup or stew that bowls are logged from by weight.
 * **Data** (schema step 42, `batches`). Scoped by `user.id`, or by the household (below); not-yours is 404; a new batch may only
   name foods the person may use. At most 50 batches a person or household. Routes: `GET`, `POST /api/batches`, `PUT`, `DELETE /api/batches/{id}`,
   `POST /api/batches/{id}/serve`. The demo's twin is `js/mock/batches.js`.
-* **Not yet**: sync with the iPhone app, and the export. The entries logged from a batch are
+* **The iPhone app** uses the server's batches while it is paired both ways ("Cook together" below).
+* **Not yet**: the export. The entries logged from a batch are
   ordinary entries and do sync and export.
 
 ## A household (design note 44 §2.1)
@@ -6605,7 +6607,9 @@ People on one server who share one pantry and its batches. Each keeps their own 
   a date, a meal, and a saved meal of the person who plans it or a food they may use, with servings and a note. `GET` takes a
   range of up to 62 days; `POST`, `PUT /{id}` (date, meal, servings, note) and `DELETE /{id}` are open to everyone in the household.
   It is not anyone's log. A row keeps the name it was planned with, and says `gone` when its saved meal or food was deleted, or
-  when the person whose saved meal it was left. No screen in the app yet: Kitchen Wall reads and writes it (note 44 §4).
+  when the person whose saved meal it was left. Plan shows it as **What the house is cooking** (`js/views/house_plan.js`), and so
+  does Kitchen Wall (note 44 §4). `GET /api/household/menu` lists the dishes to pick. `POST /{id}/eat` `{"servings"}` logs the
+  person's own share, in their own log only; the foods of a planned meal may be used by everyone in the household for that.
   `POST /cooked` `{"date", "meal"}` marks that meal's rows cooked and takes their grams out of the pantry, once (409 after):
   a food is servings times its serving in grams; a saved meal is each of its foods scaled by planned servings over the servings it
   makes. Nothing goes in anyone's log.
@@ -6620,6 +6624,11 @@ People on one server who share one pantry and its batches. Each keeps their own 
   else an owner, else a member, who can use the app now). The token belongs to the household: it survives its maker leaving and
   goes with the household. Each change adds a `kitchen.changed` row (the kind only) to that person's activity. The wall's
   changes never reach anyone's Grocy. `last_used_at` is written at most every 5 minutes.
+* **The menu** (schema step 62, `household_members.menu`; `app/menu.py`; note 44 §7). `GET /push/v1/kitchen/menu` lists the saved
+  meals and recipes of each person who shows theirs, grouped by what the pantry of today's home has; `menu/{meal_id}/photo` is a
+  dish's photo. `PUT /api/household/menu` `{"show"}` is the person's own choice; with none, an owner's are shown and a member's are
+  not. It has names, amounts, steps, links and photos, never nutrition, ratings or notes. `POST plan`, from the wall or the app, takes
+  any dish on it. `menu.stock`, `group` and `picture` are twins of `js/engine/make.js`.
 * **A token set by the server** (schema step 47, `kitchen_tokens.from_server`; `kitchen.sync_server_token`). The operator may give
   a `khk_` token in `KITCHEN_WALL_TOKEN_FILE` (file only), with `KITCHEN_WALL_HOUSEHOLD` (by name, case ignored; may be left out
   when there is one household) and `KITCHEN_WALL_CAN_CHANGE` [false], so one secret-store value sets up both apps. At each start
@@ -6646,6 +6655,52 @@ People on one server who share one pantry and its batches. Each keeps their own 
   where the household is (`js/views/household.js`); the Pantry sheet shows one home at a time when there are two or more
   (`js/views/pantry.js`). The wall has `GET homes`, `GET days` and `PUT days` (a token that may change). Not yet: shopping by home and the iPhone screens
   (note 47 §7).
+
+## Android and other browsers
+
+* **Bluetooth scale** (`js/web_scale.js`). Web Bluetooth in Chrome and Edge. `KH.request` offers it every `/api/scale` request first; it
+  answers those for `?scale=ble`, and all of them when the server has no scale and the person connected one in Settings. The rest go to
+  the server. Packets are read in `js/engine/scale.js`, the twin of `KidneyHealthCore/KitchenScale.swift`.
+* **Shared recipes.** The manifest's `share_target` opens `/?share_url=…&share_text=…`. `js/pwa.js` takes that out of the address, keeps it
+  in `sessionStorage` through sign-in, and opens the recipe import with the link filled in. It is never read without a tap, because
+  any site can make such a link.
+* **Installing.** On Android the tip after the third visit has an **Install app** button, when Chrome allows it.
+
+## Meal prep (design note 56)
+
+Several containers of one recipe, made at once and eaten one at a time.
+
+* **Screens** (`js/views/preps.js`, `#kitchen/prep`, `#sheet-prep`). Ready to eat, To prep and Used up. New prep picks a recipe, the
+  number of containers, and for each food now or on the day (`KH.make.forLater` guesses). Filling can be ticked off or weighed.
+* **Data** (schema step 60). `preps`: `items_json` is what one container holds, `[{food_id, servings, later}]`; `containers` (1 to
+  60), `gone`, `made_at` (NULL while still to prep), `prep_on`, `best_before`, `place`, `meal`. `prep_uses`: one container on one
+  person's day, with the `client_id` of each log entry. Planned or eaten is read from those entries, so nothing is counted twice.
+* **Routes** (`app/preps.py`). `GET`, `POST /api/preps`; `PUT`, `DELETE /api/preps/{id}`; `POST /api/preps/{id}/plan` `{dates, meal}`
+  (409 when fewer are free); `POST /api/preps/{id}/eat` `{date, meal, amounts?}` (409 when not prepped or none left). Eating one that
+  is planned for that day and meal marks that plan eaten; with `amounts`, what was in it takes the plan's place.
+* **Scope.** `household.scope`, as for batches: a household shares the containers and sees counts; `days` lists only the viewer's own.
+  Someone who leaves hands their preps on with copies of their foods. At most 50 a person or household.
+* The demo's twin is `js/mock/preps.js` (`tests/data/prep_vectors.json`). Not yet: the export.
+
+## Cook together (design note 57)
+
+One pot that several people in a household fill from their own devices. It ends as a batch.
+
+* **Screens** (`js/views/cook.js`, `#sheet-cook`). Start, the pot, one food, find a food, everything is in. Kitchen → Prep lists the
+  pots under Cooking now, and the batches with Log a bowl. An open pot is read again every 3 seconds while it is on the screen.
+* **Data** (schema step 61). `cooks`: `items_json` is `[{id, food_id, servings, by}]`; `by` is the user who put it in, or NULL while it
+  is still to add. `next_item` gives each row an id that is not used twice.
+* **Routes** (`app/cooks.py`). `GET /api/cooks` gives `{cooks, shared}`; `POST /api/cooks` `{name, meal_id?}`; `GET`, `DELETE
+  /api/cooks/{id}`; `POST /api/cooks/{id}/items` `{food_id, servings}`; `PUT /api/cooks/{id}/items/{item}` `{servings, adding?}` (409 when
+  `adding` and someone already did); `DELETE` the same; `POST /api/cooks/{id}/finish` `{total_g}` makes the batch and removes the pot (422
+  when nothing is in it). Each change is one row in one transaction, so people do not overwrite each other.
+* **Scope.** `household.scope`, as for batches. `by` is shown as You, a member's name, or null for someone who left.
+* The demo's twin is `js/mock/cooks.js` (`tests/data/cook_vectors.json`).
+* **The iPhone app** (`js/mock/server_kitchen.js`). Paired both ways with a server whose `GET /push/v1/about` says `services.kitchen`, the
+  phone uses the server's batches, preps and pots through the gateway. Foods are matched by name, as for the pantry. A server food that
+  is not on the phone is shown under its server id made negative, and goes back as that food. A food made on the phone is sent first.
+  After a bowl or a container is logged, the phone runs its sync, so Today shows it. What it kept before pairing is sent once.
+  Offline, the page says the server cannot be reached. `tests/js/server_kitchen.mjs` runs it against the real routes.
 
 ## The pantry (design note 41)
 
@@ -6900,7 +6955,7 @@ Send feedback (design note 26) is open to everyone who is signed in. `app/feedba
 
 * **Menu and addresses.** `js/views/kitchen.js` draws a sidebar at 900 px and wider, and the switch and picker on a phone.
   Places: `#kitchen/recipes[/fav|want|cooked|can|c/<id>]`, `#kitchen/recipe/<id>`, `#kitchen/new`, `#kitchen/edit/<id>`,
-  `#kitchen/lists[/<id>]`, `#kitchen/pantry`. The router keeps the part after the slash; Back uses `pushState` and `popstate`.
+  `#kitchen/lists[/<id>]`, `#kitchen/pantry`, `#kitchen/prep`. The router keeps the part after the slash; Back uses `pushState` and `popstate`.
 * **Recipe data (step 57).** `recipe_details` gains `notes ≤ 2000`, `want_to_try` and `lines_json` (one
   `{section ≤ 40, note ≤ 80}` per food, by position). `recipe_collections (id, user_id, name ≤ 40, position)` and
   `recipe_collection_meals (collection_id, meal_id, user_id)`, both cascading with the account. Routes:
@@ -7035,9 +7090,29 @@ rule and have no field.
 
 `js/views/welcome.js` now has five steps, in the owner's order: welcome and "Do you have a server?" (pairing, then
 `serverAccount.pull` and `loadProfile` so About you starts with the server's profile), About you, Backups and your other
-devices (iCloud backups include the log; the server is what keeps several devices in step; the app has no iCloud sync of its
-own), AI (one line per AI this device can use, privacy against accuracy; `PATCH /api/me/ai {opt_in: true}` only on **Turn on
+devices (iCloud backups include the log; the server, or iCloud sync without one, keeps several devices in step), AI (one line per AI this device can use, privacy against accuracy; `PATCH /api/me/ai {opt_in: true}` only on **Turn on
 AI**, then the one switch), and Done. The sample data is a button on the first step.
+
+## iCloud sync (design note 58)
+
+Device mode only, off until the person turns it on, and resting while a server is paired. `js/mock/icloud_sync.js` owns the rules
+and keeps its state with the log in `_icloudSync`. It decides row by row with the server sync's own code
+(`KH.mock.serverChanges.engine`: `applyChange`, `settle`), so conflicts and cards work the same way.
+`ios/KidneyHealth/Services/CloudSync.swift` carries four bridge messages (`icloudStatus`, `icloudFetch`, `icloudSave`, `icloudErase`)
+to one zone, `FoodLog`, of the person's private CloudKit database. `CloudRules.swift` checks every save again.
+
+* **What goes:** the person's own foods, saved meals and recipes, and food log entries. **What never goes:** weight, blood pressure, labs,
+  symptoms, the profile, targets, and any entry with a `purpose` (a treated low). Apple's rules forbid health information in iCloud.
+* A record is `<kind>-<client_id>` with two encrypted fields, `rowVersion` and `rowData`. A save names the version it was made on and
+  is refused as a conflict when iCloud holds another. A delete empties the record and keeps it.
+* The Journal's notes go as records named `note-…`. Its symptoms, mood, energy and sleep stay.
+* `js/mock/icloud_settings.js` keeps the settings in one record, `settings`: `{ set: { key: { v, at } } }`. Each setting is merged on its
+  own and the last change wins, so there are no cards. Its `KEYS` is the whole list of what goes, and `CloudRules.settings` is the same
+  list in the app. `tests/test_icloud_sync.py` fails when a new personal setting is on neither list. Food likes, "OK to repeat" and
+  "Not this meal" name foods by what they are, never by a device's row numbers. The weight alarm, blood pressure goal, carbs for a
+  low, keys and passwords stay.
+* The app offers it only when Info.plist has `KHICloudContainer`, which goes in together with the iCloud entitlement.
+* Another Apple Account, or a copy deleted elsewhere, turns it off and keeps the log. A quiet sync writes nothing to the device.
 
 ## One search on Add (2026-12-20)
 

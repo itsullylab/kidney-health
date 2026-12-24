@@ -1,7 +1,7 @@
 /* Kidney Diet Log — "How to use this page" (owner, 2026-12-23: each page should show people how to use its features).
 
    The ? button in the header (#help-open) opens one sheet about the page the person is on. Nothing pops up by itself.
-   * TOPICS holds the words, one list per page. The Kitchen has one per place (recipes, one recipe, the editor, shopping, pantry).
+   * TOPICS holds the words, one list per page. The Kitchen has one per place (recipes, one recipe, the editor, shopping, pantry, prep).
    * [[Double brackets]] mark the name of a button or a card as the screen shows it. They are drawn bold, and tests/test_help_ui.py
      checks that each name is still in the app, so the help can't go stale when a button is renamed.
    * `at` is the part of the page an item is about. When it is on screen the item has a "Show me" button, which closes the sheet,
@@ -53,10 +53,11 @@
       { t: 'Plan several days', at: '#btn-plan-days', b: '[[Plan several days…]] fills several days at once. You check it before it is saved.' },
       { t: 'Repeat a day', at: '#btn-copy-day', b: '[[Copy day…]] copies one day\'s food to another day.' },
       { t: 'Save meals and combos', at: '#saved-meals-heading', b: '[[New meal or combo]] keeps foods you eat together. [[Add to a day]] puts one in your plan, and [[Fit to my targets]] adjusts the portions.' },
+      { t: 'Plan for the house', at: '#plan-house-h', needs: '#plan-house', b: '[[What the house is cooking]] is your household\'s plan. Tap [[Mark cooked]] to take the food out of the pantry, and [[Log my share]] to log what you ate.' },
       { t: 'Shop for the plan', at: '#plan-open-shopping', b: '[[Open in Kitchen]] shows everything the week needs.' },
     ] },
     'kitchen/recipes': { title: 'Recipes', intro: 'Your recipe book.', items: [
-      { t: 'Move around the Kitchen', at: '.kx-switch', b: '[[Recipes]], [[Shopping]] and [[Pantry]] each have their own page.' },
+      { t: 'Move around the Kitchen', at: '.kx-switch', b: '[[Recipes]], [[Shopping]], [[Pantry]] and [[Prep]] each have their own page.' },
       { t: 'Write a recipe', at: '#recipes-new', b: '[[New recipe]] opens a full page for the foods, steps, photo and notes.' },
       { t: 'Bring in a recipe', at: '#btn-import-recipe', b: '[[From the web, a link or text]] finds a recipe on the web when your server can search, or reads a link or text you paste. You check each ingredient before it is saved.' },
       { t: 'Get a new idea', at: '#btn-ai-recipes', needs: '#ai-recipes-row', b: '[[Suggest recipes with AI]] makes recipes from foods you like. Nothing is saved until you save it.' },
@@ -65,7 +66,10 @@
     ] },
     'kitchen/recipe': { title: 'One recipe', intro: 'Cook it, shop for it or change it.', items: [
       { t: 'Change how much it makes', b: 'Change the servings and every amount changes with them.' },
-      { t: 'Cook', b: '[[Cook]] shows one step at a time. It can weigh each food on the kitchen scale, and a step that names a time has a timer.' },
+      { t: 'Find your way on a phone', b: '[[Ingredients]], [[Steps]] and [[More]] show one part at a time. More has the numbers for one serving and when you cooked it.' },
+      { t: 'Cook', b: '[[Start cooking]] shows one step at a time. It can weigh each food on the kitchen scale, and a step that names a time has a timer.' },
+      { t: 'Cook with others', b: '[[Cook together]] puts this recipe in a pot that everyone in your household can add to.' },
+      { t: 'Make several at once', b: '[[Meal prep]] splits it over containers for the days ahead.' },
       { t: 'When you are done', b: '[[Cooked it]] keeps the day, and can take what you used out of the pantry.' },
       { t: 'Buy what is missing', b: 'The page shows what your pantry has. You can put the rest on a shopping list.' },
     ] },
@@ -86,10 +90,23 @@
       { t: 'Add by scanning', at: '#kp-scan', b: '[[Scan to add]] keeps going, so you can scan many packs in a row. When you check them, pick fridge, cupboard or freezer.' },
       { t: 'Add by hand', at: '#kp-add', b: '[[Add by hand]] is for things with no barcode. Type a name and the app picks the closest food.' },
       { t: 'See what is left in a box', b: 'Tap [[Weigh]] on an item. Weigh the full box once. After that the scale tells you what is left, and you can log what you ate.' },
+      { t: 'See what is ready to eat', b: 'Batches and prepped containers show at the top. Tap one to log it in Prep.' },
       { t: 'Use food before it goes off', b: 'Give an item a best before date and it shows under [[Use soon]] in time.' },
       { t: 'Save prices from a receipt', b: '[[Add a receipt]] reads a receipt when your server\'s own AI is on. You check each line first.' },
       { t: 'Let cooking update it', b: 'When you finish [[Make it]] or [[Cooked it]], the app can take out what you used.' },
       { t: 'Share it', b: 'People in one household can share a pantry. Set that up in Settings, under [[Household]].' },
+    ] },
+    'kitchen/prep': { title: 'Meal prep', intro: 'Make a few meals at once, then grab one each day.', items: [
+      { t: 'Start a prep', at: '#prep-new', b: '[[New prep]] asks for a recipe or one food, how many containers, and what goes in each.' },
+      { t: 'Leave something for the day', b: 'Tap [[On the day]] for milk or anything that should go in fresh. Everything else stays on [[Now]].' },
+      { t: 'Weigh each container', b: 'With a kitchen scale, [[Weigh each container]] takes you through one container at a time. Put it on, tap [[Zero]], then add each food.' },
+      { t: 'Cook with others', at: '#cook-new', b: '[[Cook together]] starts one pot. Everyone in your household opens it on their own phone, taps [[Add]] and weighs or types what they put in. Tap [[Everything is in]] when it is done.' },
+      { t: 'Log a bowl', b: 'A finished pot is under [[Batches]]. Tap [[Log a bowl]] and weigh yours.' },
+      { t: 'Labels', b: 'Open a prep and tap [[Print labels]] in a browser. The iPhone app cannot print them.' },
+      { t: 'Prep it another day', b: '[[Save for later]] keeps it under [[To prep]]. Tap [[Start]] when you are ready.' },
+      { t: 'Eat one', b: '[[Eat one]] shows what to add, then logs that container. If it is on your plan, marking it [[Eaten]] on Today counts too.' },
+      { t: 'Put them on your plan', b: 'When they are ready, tick [[Put one a day on my plan]] and pick the first day.' },
+      { t: 'Share them', b: 'People in one household see the same containers. Each person logs only what they eat.' },
     ] },
     trends: { title: 'Trends', intro: 'Look back over days and weeks.', items: [
       { t: 'Pick how far back', at: '#trends-title', b: 'Choose 7, 14 or 30 days.' },
@@ -130,6 +147,7 @@
       { t: 'Choose who may write', b: 'In Settings, under [[Care team]], open a person to say what they may see and do.' },
     ] },
     settings: { title: 'Settings', intro: 'Everything here is optional. The buttons at the top jump to each part.', items: [
+      { t: 'Keep your devices the same', at: '#set-icloud', needs: '#set-icloud', b: '[[Turn on iCloud sync]] keeps your food log, foods, saved meals, recipes, Journal notes and settings the same on all your devices. Turn it on on each one. Weight, blood pressure, symptoms, your profile and goals stay on each device.' },
       { t: 'Put the app on your iPhone', at: '#set-iphone', needs: '#set-iphone', web: true, b: '[[Connect the iPhone app]] shows a code to scan. Nothing to type.' },
       { t: 'Use a kitchen scale', at: '#set-scales', b: '[[Kitchen scales]] lists the scales the app can use.' },
       { t: 'Share with family or a helper', at: '#set-care', b: 'Invite someone under [[Care team]]. You choose what they may see and do.' },
@@ -160,7 +178,7 @@
     if (place.startsWith('recipe/')) return 'kitchen/recipe';
     if (place === 'new' || place.startsWith('edit/')) return 'kitchen/edit';
     if (place.startsWith('lists')) return 'kitchen/lists';
-    return place === 'pantry' ? 'kitchen/pantry' : 'kitchen/recipes';
+    return ['pantry', 'prep'].includes(place) ? `kitchen/${place}` : 'kitchen/recipes';
   }
 
   const onScreen = (el) => !!el && el.getClientRects().length > 0;

@@ -110,7 +110,7 @@ const TARGETS_ENGINE = ['app/static/js/engine/rules.js', 'app/static/js/engine/k
 const TARGETS_VECTORS = join(ROOT, 'tests', 'data', 'targets_vectors.json');
 const KIDNEY_VECTORS = join(ROOT, 'tests', 'data', 'kidney_function_vectors.json');
 // Load order matters (each part uses the ones before it); index.html lists them in the same order.
-const GUIDANCE_PARTS = ['rules', 'messages', 'budget', 'score', 'fits', 'swaps', 'planner', 'insights', 'hypo', 'recipes'];
+const GUIDANCE_PARTS = ['rules', 'pattern', 'messages', 'budget', 'score', 'fits', 'swaps', 'planner', 'insights', 'hypo', 'recipes'];
 const GUIDANCE_ENGINE = ['app/static/js/engine/rules.js', ...GUIDANCE_PARTS.map((p) => `app/static/js/engine/guidance/${p}.js`)];
 const GUIDANCE_VECTORS = join(ROOT, 'tests', 'data', 'guidance_vectors.json');
 const BARCODE_ENGINE = ['rules', 'textclean', 'gtin', 'additives', 'off', 'usda'].map((p) => `app/static/js/engine/${p}.js`);
@@ -134,6 +134,8 @@ const PRICES_VECTORS = join(ROOT, 'tests', 'data', 'prices_vectors.json');
 const RECIPE_VECTORS = join(ROOT, 'tests', 'data', 'recipe_vectors.json');
 const BODY_VECTORS = join(ROOT, 'tests', 'data', 'body_vectors.json');
 const PANTRY_VECTORS = join(ROOT, 'tests', 'data', 'pantry_vectors.json');
+const PREP_VECTORS = join(ROOT, 'tests', 'data', 'prep_vectors.json');
+const COOK_VECTORS = join(ROOT, 'tests', 'data', 'cook_vectors.json');
 const BATCH_VECTORS = join(ROOT, 'tests', 'data', 'batch_vectors.json');
 const ENTRY_VERSION_VECTORS = join(ROOT, 'tests', 'data', 'entry_version_vectors.json');
 const LEFT_SOME_VECTORS = join(ROOT, 'tests', 'data', 'left_some_vectors.json');
@@ -546,6 +548,7 @@ function barcodeVectors(KH) {
   expect('js/mock/barcode.js DEMO_PRODUCTS', KH.mock.DEMO_PRODUCTS,
     doc.demo_products.map((p) => ({ fixture: p.fixture, code: p.code, format: p.format, row: p.row, pack: p.pack })));
   for (const c of doc.pack_cases) expect(`pack_size(${JSON.stringify(c.text)})`, KH.off.packSize(c.text), c.pack);
+  KH.rules.setCarbMarks(false); // the person of these requests has no diabetes (general edition only)
   const api = barcodeMock(KH);
   for (const p of doc.demo_products) {
     let got;
@@ -1291,23 +1294,8 @@ function pantryVectors() {
   return [checks, failures, `${doc.take_cases.length} take cases, ${doc.script.length} requests`];
 }
 
-// Cook a batch (design note 43): KH.batch.share and leftAfter, then one request script on a fresh demo account. The markers are the
-// pantry's; a log entry's client_id is <id>, because each side makes its own.
-function batchVectors() {
-  const KH = loadDemo();
-  const B = KH.batch;
-  const doc = JSON.parse(readFileSync(BATCH_VECTORS, 'utf8'));
-  const foodsData = JSON.parse(readFileSync(join(ROOT, 'data', 'foods.json'), 'utf8'));
-  const failures = [];
-  let checks = 0;
-  const expect = (label, got, want) => {
-    checks += 1;
-    if (!isDeepStrictEqual(plain(got), want)) failures.push({ label, got: plain(got), want });
-  };
-  expect('limits', [B.MAX_GRAMS, B.MIN_GRAMS, B.NAME_MAX], [doc.limits.max_grams, doc.limits.min_grams, doc.limits.name_max]);
-  for (const c of doc.share_cases) expect(`share ${c.servings} × ${c.grams} / ${c.total_g}`, B.share(c.servings, c.grams, c.total_g), c.share);
-  for (const c of doc.left_cases) expect(`left ${c.left_g} - ${c.grams}`, B.leftAfter(c.left_g, c.grams), c.left);
-
+// One request script on a fresh demo account, with the pantry's food markers; ids and times each side makes its own are masked.
+function replayWithFoods(KH, script, foodsData, expect) {
   const FOOD = /\{\{food:(\d+)\}\}/g;
   const foods = {};
   const withFoods = (v) => {
@@ -1327,14 +1315,14 @@ function batchVectors() {
     }
     if (Array.isArray(v)) return v.map((x) => asMarkers(x, key));
     if (v && typeof v === 'object') {
-      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (k === 'created_at' || k === 'updated_at') && typeof x === 'string' ? '<ts>'
-        : k === 'client_id' && typeof x === 'string' ? '<id>' : asMarkers(x, k)]));
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (k === 'created_at' || k === 'updated_at' || k === 'made_at') && typeof x === 'string' ? '<ts>'
+        : (k === 'client_id' || k === 'group_id') && typeof x === 'string' ? '<id>' : asMarkers(x, k)]));
     }
     return v;
   };
   const api = new KH.mock.MockApi({ foodsData, seed: false }); // a fresh account, like the server's
   KH.mock.instance = api;
-  doc.script.forEach((step, i) => {
+  script.forEach((step, i) => {
     let got;
     try {
       const body = step.body === undefined ? undefined : withFoods(step.body);
@@ -1345,6 +1333,75 @@ function batchVectors() {
     }
     expect(`step ${i} ${step.name} (${step.method} ${step.path})`, got, step.answer);
   });
+  return { api, foods };
+}
+
+// Meal prep (design note 56): one request script on a fresh demo account, then another person's prep.
+function prepVectors() {
+  const KH = loadDemo();
+  const doc = JSON.parse(readFileSync(PREP_VECTORS, 'utf8'));
+  const foodsData = JSON.parse(readFileSync(join(ROOT, 'data', 'foods.json'), 'utf8'));
+  const failures = [];
+  let checks = 0;
+  const expect = (label, got, want) => {
+    checks += 1;
+    if (!isDeepStrictEqual(plain(got), want)) failures.push({ label, got: plain(got), want });
+  };
+  const { api } = replayWithFoods(KH, doc.script, foodsData, expect);
+  const row = api._prepState().rows[0];
+  row.user_id += 1000;
+  expect('a foreign prep is not listed', api.handle('GET', '/api/preps'), { preps: [] });
+  const body = { name: 'Mine', containers: 1, items: [{ food_id: row.items[0].food_id, servings: 1 }] };
+  for (const [method, path, sent] of [['PUT', '', body], ['DELETE', '', undefined], ['POST', '/plan', { dates: ['2026-12-13'], meal: 'lunch' }],
+    ['POST', '/eat', { date: '2026-12-13', meal: 'lunch' }]]) {
+    let got;
+    try { api.handle(method, `/api/preps/${row.id}${path}`, sent); got = 'allowed'; } catch (e) { got = e instanceof KH.mock.ApiError ? { status: e.status, detail: e.detail } : String(e); }
+    expect(`${method} ${path} of a foreign prep`, got, { status: 404, detail: 'That prep was not found.' });
+  }
+  return [checks, failures, `${doc.script.length} requests`];
+}
+
+// Cook together (design note 57): one request script on a fresh demo account, and another person's pot is not found.
+function cookVectors() {
+  const KH = loadDemo();
+  const doc = JSON.parse(readFileSync(COOK_VECTORS, 'utf8'));
+  const foodsData = JSON.parse(readFileSync(join(ROOT, 'data', 'foods.json'), 'utf8'));
+  const failures = [];
+  let checks = 0;
+  const expect = (label, got, want) => {
+    checks += 1;
+    if (!isDeepStrictEqual(plain(got), want)) failures.push({ label, got: plain(got), want });
+  };
+  const { api } = replayWithFoods(KH, doc.script, foodsData, expect);
+  const cook = api.handle('POST', '/api/cooks', { name: 'Theirs' });
+  api._cookState().rows[0].user_id += 1000;
+  expect('a foreign pot is not listed', api.handle('GET', '/api/cooks'), { cooks: [], shared: false });
+  for (const [method, path, sent] of [['GET', ''], ['DELETE', ''], ['POST', '/finish', { total_g: 1 }], ['DELETE', '/items/1']]) {
+    let got;
+    try { api.handle(method, `/api/cooks/${cook.id}${path}`, sent); got = 'allowed'; } catch (e) { got = e instanceof KH.mock.ApiError ? { status: e.status, detail: e.detail } : String(e); }
+    expect(`${method} ${path} of a foreign pot`, got, { status: 404, detail: 'That pot was not found. Someone may have finished it.' });
+  }
+  return [checks, failures, `${doc.script.length} requests`];
+}
+
+// Cook a batch (design note 43): KH.batch.share and leftAfter, then one request script on a fresh demo account. The markers are the
+// pantry's; a log entry's client_id is <id>, because each side makes its own.
+function batchVectors() {
+  const KH = loadDemo();
+  const B = KH.batch;
+  const doc = JSON.parse(readFileSync(BATCH_VECTORS, 'utf8'));
+  const foodsData = JSON.parse(readFileSync(join(ROOT, 'data', 'foods.json'), 'utf8'));
+  const failures = [];
+  let checks = 0;
+  const expect = (label, got, want) => {
+    checks += 1;
+    if (!isDeepStrictEqual(plain(got), want)) failures.push({ label, got: plain(got), want });
+  };
+  expect('limits', [B.MAX_GRAMS, B.MIN_GRAMS, B.NAME_MAX], [doc.limits.max_grams, doc.limits.min_grams, doc.limits.name_max]);
+  for (const c of doc.share_cases) expect(`share ${c.servings} × ${c.grams} / ${c.total_g}`, B.share(c.servings, c.grams, c.total_g), c.share);
+  for (const c of doc.left_cases) expect(`left ${c.left_g} - ${c.grams}`, B.leftAfter(c.left_g, c.grams), c.left);
+
+  const { api, foods } = replayWithFoods(KH, doc.script, foodsData, expect);
 
   // Another person's batch is invisible and a 404 (the script above ran as the demo's own person), and nothing is logged from it.
   const mine = api._currentUser().id;
@@ -1507,6 +1564,7 @@ function entryVersionVectors() {
   for (const c of doc.cases) expect(`version of "${c.name}"`, KH.mock.entryVersion(c.entry), c.version);
   for (const c of doc.match_cases) expect(`If-Match "${c.header}" (${c.name})`, KH.mock.versionMatches(c.header, c.version), c.expected);
   const shown = (v) => (v && typeof v === 'object' && 'version' in v && 'nutrients' in v ? Object.fromEntries(VERSION_SHOWN.filter((k) => k in v).map((k) => [k, v[k]])) : v);
+  KH.rules.setCarbMarks(false); // the person of these requests has no diabetes (general edition only)
   const api = newDemo(KH);
   api._entries = []; api._nextEntryId = 1; // the script counts entry ids from 1
   const raw = [];
@@ -2082,6 +2140,8 @@ function main() {
   status |= report('recipes', 'tests/data/recipe_vectors.json vs app/static/js/engine/recipes.js + js/mock/recipes.js', recipeVectors());
   status |= report('body', 'tests/data/body_vectors.json vs app/static/js/engine/body.js + js/mock/body.js', bodyVectors());
   status |= report('pantry', 'tests/data/pantry_vectors.json vs app/static/js/engine/pantry.js + js/mock/pantry.js', pantryVectors());
+  status |= report('prep', 'tests/data/prep_vectors.json vs app/static/js/mock/preps.js', prepVectors());
+  status |= report('cook together', 'tests/data/cook_vectors.json vs app/static/js/mock/cooks.js', cookVectors());
   status |= report('batch', 'tests/data/batch_vectors.json vs app/static/js/engine/batch.js + js/mock/batches.js', batchVectors());
   status |= report('entry version', 'tests/data/entry_version_vectors.json vs app/static/js/mock/log.js', entryVersionVectors());
   status |= report('left some', 'tests/data/left_some_vectors.json vs app/static/js/mock/log.js', leftSomeVectors());

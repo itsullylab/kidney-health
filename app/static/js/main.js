@@ -65,8 +65,9 @@
           askFor = now;
           if (KH.views.ask && KH.views.ask.refreshTab) KH.views.ask.refreshTab().catch(() => false);
         });
-        KH.mock.serverChanges.subscribe(() => {
-          if (!KH.mock.serverChanges.takeChanged()) return;
+        for (const S of [C, KH.mock.icloud].filter(Boolean)) S.subscribe(() => { // and rows from the person's other devices (iCloud)
+          if (!S.takeChanged()) return;
+          if (S.takeSettings && S.takeSettings()) KH.loadProfile(true).catch(() => null); // the week's first day and how amounts are marked
           state.dayLoadedFor = null; state.plan = null; state.trends = null; state.summary = null;
           if (state.view === 'today' && KH.views.today && typeof KH.views.today.loadDay === 'function') KH.views.today.loadDay();
         });
@@ -75,6 +76,8 @@
       if (KH.devices) KH.devices.openPending().catch((e) => console.warn('Withings and Whoop:', e));
       // A signed-in visit: on an iPhone or iPad the third one offers the Home Screen tip (js/pwa.js, note 02 R10).
       if (KH.pwa && KH.pwa.countVisit) KH.pwa.countVisit();
+      // A recipe shared from another app on Android or a computer (js/pwa.js).
+      if (KH.pwa && KH.pwa.openShared) KH.pwa.openShared().catch((e) => console.warn('Shared recipe:', e));
       startedNow();
     }
     KH.app = { start };
@@ -134,11 +137,12 @@
       return true;
     };
     // A reminder tapped on the iPhone (design note 35 §7, Phone/LocalReminders.swift) opens its screen once the page has started.
-    const REMINDER_SCREENS = ['add', 'plan', 'today', 'settings'];
+    const REMINDER_SCREENS = ['add', 'plan', 'today', 'settings', 'kitchen/prep'];
     KH.openScreen = async (name) => {
       if (!DEVICE || !REMINDER_SCREENS.includes(name)) return false;
       await started;
-      router.show(name);
+      router.show(name.split('/')[0]);
+      if (name === 'kitchen/prep') KH.views.kitchen.go('prep');
       return true;
     };
 

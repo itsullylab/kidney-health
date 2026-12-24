@@ -7,8 +7,46 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ## Unreleased
 
+## 0.31.0 — 2026-12-24
+
+Meal prep and cooking together, recipes found on the web, and nutrition for any meal from a photo, on a list or not. Every page has
+a **?** that explains it, recipes look better on a phone, and the app was checked twice for bugs and once for security.
+
+### Upgrading from 0.30 (read this first)
+
+Back up `kidney.db`, change the image tag to `:0.31`, and start it. Schema steps 60 to 63 run at the first start. They add the tables
+for meal prep and cooking together, one column for the household's menu, and a new kind of reminder. If your server has a cloud AI, meal
+photos can now use it, for people who pick Cloud. `AI_CLOUD_VISION_MODEL=off` keeps photos away from it. Finding recipes on the web is
+off until you set `RECIPE_SEARCH_URL` and `RECIPE_IMPORT_ENABLED=true`.
+
 ### Added
 
+* **What the house is cooking.** **Plan** now shows your household's meals for the week, the same plan a Kitchen Wall shows. Pick a dish
+  by what the pantry has, tap **Mark cooked** to take its food out of the pantry, and **Log my share** to log what you ate. It works on an
+  iPhone paired with your server too.
+* **Recipes look better on a phone.** The photo fills the width. The name, stars, times and buttons come next, then **Ingredients**,
+  **Steps** and **More**, one at a time. **Start cooking** now fills the whole screen. An iPad held upright shows foods and steps side by side.
+* **The pantry shows what is ready to eat.** Batches and prepped containers are at the top of **Kitchen → Pantry**. Tap one to log it.
+* **No grapefruit.** Some medicines do not mix with it. Tick **No grapefruit** in **Settings → Meal guidance** and suggestions leave it out.
+* **Suggestions suit the meal.** Pasta and steak rank lower at breakfast, and cereal ranks lower at dinner, unless that is when you eat them.
+* **More for meal prep.** Print a label for each container from a browser. Prep one food by itself, such as rice for the week. Add a
+  **Meal prep** reminder in **Settings → Reminders**, also on the iPhone. Schema step 63 allows the new kind of reminder.
+* **Batches and meal prep are in your export.** The import skips them, as it does shopping lists.
+* **Vegetarian or pescatarian suggestions.** Pick **How I eat** in **Settings → Meal guidance**. What fits, swaps, plans and AI ideas then
+  leave out meat, or meat and fish. The app goes by a food's name, so check labels. You can still log anything.
+* **A menu for Kitchen Wall.** The wall can list the household's saved meals and recipes by what the pantry has, and plan one with a
+  tap. It gets names, ingredients, steps and photos, and no nutrition. **Show my recipes on the menu** in **Settings → Household**
+  is each person's own choice. It starts on for the household's owners and off for everyone else. Schema step 62 adds one column.
+* **Cook together.** Several people in a household fill one pot, each from their own phone. Start it in **Kitchen → Prep** or from a
+  recipe. Everyone sees what is still to add and who added what. The finished pot becomes a batch, and each person logs a bowl.
+  Batches now show in **Kitchen → Prep** too.
+* **One kitchen on the iPhone and the web.** An iPhone paired with your server now shows the server's batches, meal prep and pots, so
+  people in one household can cook together from their iPhones. Batches already on the phone move to the server once.
+* **Better on Android.** Share a recipe page from Chrome and it opens in **Kitchen**, ready to read. Weigh with a Bluetooth scale: connect
+  it in **Settings → Kitchen scales**, also in Chrome or Edge on a computer. After a few visits the app offers an **Install app** button.
+* **Meal prep.** **Kitchen → Prep** makes several containers of a recipe at once. Pick how many, and what goes in now and what waits
+  for the day, such as the milk for overnight oats. **Weigh each container** takes you through them on a kitchen scale. The app
+  counts what is left, puts one a day on your plan if you like, and **Eat one** logs it. A household shares the containers.
 * **Find a recipe on the web.** Type what you want to cook in **Kitchen → Recipes → From the web, a link or text**, or in **Make it
   → Find on the web**, and tap a result. You check each ingredient before it is saved. You can ask the AI assistant to find one too.
   The server owner sets `RECIPE_SEARCH_URL` to a SearXNG server, and `RECIPE_READER_URL` to a Firecrawl server if they have one.
@@ -61,6 +99,11 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ### Fixed
 
+* **A phone with no connection.** The "Offline" badge pushed Settings off the edge of the screen, and part of every sheet with it. The
+  whole header fits again. The light and dark switch steps aside while the badge shows. It is in **Settings → Preferences** too.
+* **A new lab result and unsaved changes.** Profile now offers to review your suggested targets even while it holds changes you have not saved.
+* **"null" on the AI quality card.** Server administration showed the word while AI was switched off.
+* **Settings after making a household.** The homes list could fail to load the first time. It now loads.
 * **Security audit.** Two weak packages were updated. A recipe page can no longer send the page reader on to a home address. A number
   too big for the database now gives "not found" instead of a server error.
 * USDA foods, recipes and saved meals in the search results use the full width, and results come right under the search box.

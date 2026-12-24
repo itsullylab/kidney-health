@@ -254,7 +254,7 @@ estimate: `scripts/bench_guidance.py` (§4.12) must be run on a real Pi 4 before
 | Orange juice swap could not find apple or cranberry juice | `hypo_treatment` foods excluded everywhere | Allowed as swaps for beverages; hypo mode swaps only within hypo foods |
 | Same rice at breakfast, lunch and dinner | variety looked only at exact food ids eaten before the request | Plan-time variety includes foods already placed in earlier slots and the same name family |
 | A built lunch with no starch (0 of 70 g carbs) scored 7 points below the best combination | the capped carb penalty was flat below −20 g, and starch portions were only ½ or 1 | Carb penalty quadratic then linear (no plateau); a carbohydrate-targeted portion per candidate; beam width 16. Against exhaustive search over the same candidates on 40 random meals the beam is now never more than 0.43 points worse (median 0) |
-| Pasta at breakfast | roles know nothing about meal customs | Saved and usual meals first, a per-slot habit bonus; curated `typical_meals` tags deferred to v0.4 |
+| Pasta at breakfast | roles know nothing about meal customs | Saved and usual meals first, a per-slot habit bonus; and since 2026-12-24 `OUT_OF_PLACE`: `pattern.py` goes by the food's name to tell breakfast foods from lunch and dinner ones |
 
 ---
 
@@ -967,7 +967,8 @@ User (private, in `guidance_json`; the settings note renders them):
 | `ai_enrich` | `false` | bool | owned by note 04 (opt-in) |
 
 Admin (env): `GUIDANCE_ENABLED` (default `true`), `GUIDANCE_POOL_PER_ROLE` (200), `GUIDANCE_BEAM_WIDTH` (16).
-Vegetarian/pescatarian patterns need per-food diet tags and are deferred to v0.4.
+Vegetarian and pescatarian patterns: built 2026-12-24 as `eating_pattern`, by a food's name and group instead of per-food tags
+(`app/guidance/pattern.py`), so USDA, branded and a person's own foods are covered too.
 
 ### 4.15 Handbook topics (`topics.py`)
 
