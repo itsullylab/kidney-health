@@ -7,6 +7,12 @@ the API. Security fixes are released as patch versions of the newest minor versi
 
 ## Unreleased
 
+### Added
+
+* **iCloud sync, without a server.** Your food log, foods, saved meals, recipes, Journal notes and settings stay the same on your own
+  iPhones and iPads. Turn it on in **Settings → This device → iCloud**, or during setup, on each device. Weight, blood pressure, lab
+  results, symptoms, your profile, goals and **No grapefruit** stay on each device, because Apple does not let apps keep health information in iCloud.
+
 ## 0.31.0 — 2026-12-24
 
 Meal prep and cooking together, recipes found on the web, and nutrition for any meal from a photo, on a list or not. Every page has
