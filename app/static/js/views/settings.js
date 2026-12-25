@@ -31,7 +31,7 @@
   const REG = KH.settings;
 
   // Kept equal to APP_VERSION in app/main.py (tests/test_settings_ui.py).
-  const APP_VERSION = '0.32.1';
+  const APP_VERSION = '0.34.0';
 
   const A = {
     sessions: () => request('GET', '/api/me/sessions'),
@@ -1168,11 +1168,11 @@
       const using = h('p', { class: 'setting-status', id: 'set-food-using' }, 'Using this iPhone\'s keys.');
       if (KH.mock && KH.mock.serverApi) {
         KH.mock.serverApi.check().then((k) => { // design note 39 §7: no key moves between this iPhone and the server
-          if (k.state === 'both') using.textContent = 'Using your server\'s food services while it can be reached. This iPhone\'s keys are used when it cannot be.';
+          if (k.state === 'both') using.textContent = 'Using your server\'s food lookups, with USDA first. There is nothing to turn on here.';
         }, () => null);
       }
       body.append(subtitle('USDA FoodData Central and Open Food Facts', 'set-usda-h'), using,
-        h('p', { class: 'hint' }, 'To look up more foods, add your own USDA key or turn on Open Food Facts in the phone settings: Keys and services. Each is off until you turn it on.'),
+        h('p', { class: 'hint' }, 'With no server connected, add your own USDA key in Keys and services. Open Food Facts is the backup, and anyone can edit it.'),
         phone ? h('div', { class: 'settings-actions' }, action('Keys and services', 'secondary', async () => { phone.postMessage('keys'); }, { id: 'set-device-keys' })) : '');
     } else body.append(subtitle('USDA FoodData Central', 'set-usda-h'),
       h('p', { class: 'hint' }, 'Search hundreds of thousands of foods, including branded products, from the U.S. Department of Agriculture. The server looks them up for you.'));

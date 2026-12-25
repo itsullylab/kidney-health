@@ -24,6 +24,7 @@
     add: { title: 'Add', intro: 'Log what you eat and drink here.', items: [
       { t: 'Find a food', at: '#food-search', b: 'Type a word or two, such as "white rice". One search looks through foods, your saved meals, recipes and pantry. Tap a result, set the amount, then tap [[Add to meal]].' },
       { t: 'Use the camera', at: '#btn-scan', b: '[[Scan]] opens the camera. Point it at a barcode and it reads by itself. With photo AI on, you can also take a photo of your meal or of a nutrition label. To use a photo you already have, close the camera with the X.' },
+      { t: 'Fix wrong numbers', b: 'Open the food and tap [[Not right? Correct the numbers]]. Copy them from the label. The next scan and search find yours.' },
       { t: 'Weigh it', b: 'With a kitchen scale set up, [[Use the kitchen scale]] shows when you set the amount. The weight fills in when it holds still.' },
       { t: 'Add a food the app does not know', at: '#btn-quick', b: '[[New food]] walks you through the pack: barcode, front, label, then check. You can also type it all in.' },
       { t: 'Make a meal step by step', at: '#btn-make', b: '[[Make it]] shows your saved meals and recipes, sorted by what your pantry has. It takes you through one ingredient at a time, then logs the meal.' },
@@ -90,7 +91,9 @@
     'kitchen/pantry': { title: 'Pantry', intro: 'Keep track of the food you have at home.', items: [
       { t: 'Add by scanning', at: '#kp-scan', b: '[[Scan to add]] keeps going, so you can scan many packs in a row. When you check them, pick fridge, cupboard or freezer.' },
       { t: 'Add by hand', at: '#kp-add', b: '[[Add by hand]] is for things with no barcode. Type a name and the app picks the closest food.' },
-      { t: 'See what is left in a box', b: 'Tap [[Weigh]] on an item. Weigh the full box once. After that the scale tells you what is left, and you can log what you ate.' },
+      { t: 'See what is left in a box', b: 'Tap [[Weigh]] on an item. Weigh the full box once. After that, [[I took some]] works out what you took and logs it.' },
+      { t: 'Check nobody ate some', b: 'Tap [[Weigh]], then [[Check the amount]]. If some is missing, log it or correct the pantry.' },
+      { t: 'Fix wrong numbers', b: 'Open an item and tap [[Correct the numbers]] next to its food.' },
       { t: 'See what is ready to eat', b: 'Batches and prepped containers show at the top. Tap one to log it in Prep.' },
       { t: 'Use food before it goes off', b: 'Give an item a best before date and it shows under [[Use soon]] in time.' },
       { t: 'Save prices from a receipt', b: '[[Add a receipt]] reads a receipt when your server\'s own AI is on. You check each line first.' },
@@ -98,7 +101,7 @@
       { t: 'Share it', b: 'People in one household can share a pantry. Set that up in Settings, under [[Household]].' },
     ] },
     'kitchen/prep': { title: 'Meal prep', intro: 'Make a few meals at once, then grab one each day.', items: [
-      { t: 'Start a prep', at: '#prep-new', b: '[[New prep]] asks for a recipe or one food, how many containers, and what goes in each.' },
+      { t: 'Start a prep', at: '#prep-new', b: '[[New prep]] starts from a recipe, a food you scan, or your pantry. Then say how many containers and what goes in each. A scanned food does not have to be in the pantry.' },
       { t: 'Leave something for the day', b: 'Tap [[On the day]] for milk or anything that should go in fresh. Everything else stays on [[Now]].' },
       { t: 'Weigh each container', b: 'With a kitchen scale, [[Weigh each container]] takes you through one container at a time. Put it on, tap [[Zero]], then add each food.' },
       { t: 'Cook with others', at: '#cook-new', b: '[[Cook together]] starts one pot. Everyone in your household opens it on their own phone, taps [[Add]] and weighs or types what they put in. Tap [[Everything is in]] when it is done.' },

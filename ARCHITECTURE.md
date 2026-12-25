@@ -2277,17 +2277,20 @@ transport for USDA and Open Food Facts), USDA branded and provenance in `app/foo
 Body `BarcodeLookup = {"code": "049000028911", "format": "ean_13" | "ean_8" | "upc_a" | "upc_e" |
 "unknown" (default), "refresh": false}` (unknown fields refused; `code` 1–64 characters, spaces and
 hyphens ignored). Order: normalise → classify → the person's own custom food with that GTIN → a shared
-food the person already has (linked) → per-person limit (60/hour, `429`) → Open Food Facts (if
-`food.off_enabled` **and** the person's `food.off_consent`; the shared `barcode_cache` first) → USDA
-FoodData Central Branded (if a USDA key is usable for the person and `food.usda_branded_barcode`, when
-OFF has no answer, no nutrition facts, or lacks potassium or sodium on a US/CA label) → merge → store one
-shared read-only row (`off` per GTIN, or the `usda` row of the record) → link it to the person.
+food the person already has (linked) → per-person limit (60/hour, `429`) → **USDA FoodData Central Branded** (if a USDA key
+is usable for the person and `food.usda_branded_barcode`; 5 s a request, and 2 minutes without asking after a failure) → **Open
+Food Facts, the backup** (if `food.off_enabled` **and** the person's `food.off_consent`; the shared `barcode_cache` first), only when
+USDA has no answer or no nutrition facts → store one shared read-only row (the `usda` row of the record, or `off` per GTIN) → link
+it to the person. The two are never merged: a value USDA does not list stays unknown. When USDA answers for a product stored from
+Open Food Facts, the USDA row takes its place for everyone who had it (pantry items too; log entries keep their snapshot), and so does
+a person's own Open Food Facts copy they never edited.
 
 ```json
 BarcodeResult = {"food": Food, "gtin": "00049000028911", "source": "off" | "usda" | "local",
                  "attribution": Attribution | null,      // the primary source; null for a person's own food without provenance
                  "attributions": [Attribution],          // every source the stored values came from
-                 "quality": [QualityNote]}               // = food.quality
+                 "quality": [QualityNote],               // = food.quality
+                 "warning": null | "..."}                // Open Food Facts only: not from USDA, and why (KH.off.warning)
 Attribution = {"text": "Product data © Open Food Facts contributors, ODbL",
                "url": "https://world.openfoodfacts.org/product/0049000028911", "license": "ODbL-1.0"}
             | {"text": "Product data: USDA FoodData Central (public domain, CC0)", "url": "https://fdc.nal.usda.gov/", "license": "CC0-1.0"}
@@ -2314,6 +2317,8 @@ QualityNote = {"code": "crowd_sourced" | "potassium_unknown" | "phosphorus_unkno
   or the USDA key's hourly guard.
 * `502 {"detail", "gtin", "checked"}`: a provider failed (timeout, refused address, HTTP error, invalid
   or oversize answer) and no other answer exists. Upstream bodies are never echoed.
+  On the iPhone, `reason: "server_unreachable"` when the paired server could not be asked; `backup: true` in the body (iPhone only)
+  then asks Open Food Facts from the phone.
 * `503 {"detail", "reason": "lookups_off" | "off_consent_required" | <USDA key reason>, "gtin", "checked"}`:
   no provider is on or usable for this person, or (`off_consent_required`) Open Food Facts is on, the person has
   not agreed to it yet and USDA (when usable) did not find the product: Open Food Facts is offered rather than
@@ -2745,7 +2750,8 @@ AiAnswer = {"status": "ok" | "refused" | "dropped_all" | "no_fit" | "error" | "n
   "ideas"? | "order"? + "rest"? | "pick"? | "plan"? + "ai_picks"? | "items"? | "draft"?,
   "dropped": [{"index", "reason"}], "portions_lowered"? (ideas: [{"index", "reason", "changes"}]), "claims_corrected",
   "repaired" (the client's JSON repair turn), "retried", "trimmed",
-  "feature", "mode", "provider": {"id", "label", "model", "host"}, "prompt_version", "audit_id", "cached", "notes"}
+  "feature", "mode", "provider": {"id", "label", "model", "host"}, "answered_by": "local" | "cloud" | "own" ("device" on the phone),
+  "prompt_version", "audit_id", "cached", "notes"}
 // "cached": true when next-meal reused the provider's answer to the same question from the last 10 minutes
 // (note 06 §4.13; app/ai/cache.py): nothing sent, no daily call spent, the rules checked it again on the current
 // day, and AI activity has a metadata-only row with status "cached" and verdict.cached_from = the original call.
@@ -4390,9 +4396,9 @@ TokenItem = {"id": 3, "name": "Open WebUI", "prefix": "kha_AbCd1234", "scopes": 
 * Every refusal is `401 {"detail": "A valid assistant token is required (Settings → Assistant access)."}` with
   `WWW-Authenticate: Bearer realm="kidney-health"` (plus `error="invalid_token"` when a bearer credential was
   sent): the same for every reason. A refused credential counts as a sign-in failure of the client address
-  (`Throttle.ip_failure`: `LOGIN_IP_MAX_FAILURES` in 10 minutes block sign-in and tokens from that address for
-  10 minutes; skipped for `TRUSTED_PROXIES` and gateway addresses); a blocked address gets `429` with
-  `Retry-After`. No bearer header, or the switch off: `401`, not counted (nothing was guessed or looked up).
+  (`Throttle.ip_failure`: `LOGIN_IP_MAX_FAILURES` in 10 minutes block sign-in and refused tokens from that address for
+  10 minutes; skipped for `TRUSTED_PROXIES` and gateway addresses); a refused token from a blocked address gets `429` with
+  `Retry-After`. A token that works is never held up by the block: it is 256 random bits, so it cannot be a guess. No bearer header, or the switch off: `401`, not counted (nothing was guessed or looked up).
   Not counted either: a token from `ASSISTANT_TOKENS_DIR` whose person has not signed in yet, and the `KITCHEN_WALL_TOKEN` before
   its household exists.
 * On success `last_used_at` is written at most once a minute, and the route gets `request.state.user` and
@@ -6538,6 +6544,9 @@ iPhone app. `docs/kitchen-scale.md` is the guide; the protocol details are from 
   and visible, claims on open, releases on Done or when the sheet closes, and fills the grams field with a steady, fillable
   weight by setting its value and firing `input`, so add.js treats it as typed. The grams field takes 0.1 g (`step="0.1"`),
   and an edited entry shows its grams to 0.1 g.
+* **One reader for every screen** (`KH.scaleLive`: `there`, `reader`, `picker`). The entry sheet, pantry, Make it, cooking and meal prep
+  all find and read the scale the same way. A scale that gives nothing for 5 s is left, and the others are tried. The pantry has
+  **Take over** and **Try the scale** too. Swift gives up on a Bluetooth connection after 8 s and looks again.
 * **Other units** (`js/engine/amount.js`, the entry sheet's "Or in"): oz and lb for every food; mL, fl oz, cup, tbsp and tsp
   only when the food's `serving_desc` gives a volume ("(500 mL)" at 1 g/mL as `app/foods.py` counts it, or "1 cup (245 g)").
   It only fills in grams; nothing about units reaches the server.
@@ -6710,12 +6719,27 @@ People on one server who share one pantry and its batches. Each keeps their own 
   any site can make such a link.
 * **Installing.** On Android the tip after the third visit has an **Install app** button, when Chrome allows it.
 
+## Weighing, checking and logging from the pantry (schema step 66)
+
+* **Weigh** (`js/views/pantry.js showWeigh`). What it is for is picked first: I took some, Check the amount, or It is full. The
+  arithmetic is `KH.pantry.openBox`, `fullBox` and `checkBox`; a check counts 3 g, or 1 % of a heavy box, as the same. With no weight for
+  the empty box, two weighings give the difference. Nothing is logged without a tap. `PUT /api/pantry/{id}` with `weighed: true` sets `weighed_at`.
+* **The stock follows the entry** (`app/pantry.py take_for_entry`, `follow_entry`). `POST /api/pantry/use` takes `entry`, the `client_id` of
+  the person's own log entry, and `item_id` for one box. `pantry_takes` keeps what came out of which item. Sending it again takes it
+  once. `PUT` and `DELETE /api/log/{id}` put the stock right, also when a phone syncs the change. **Left some** does not: a leftover never
+  went back in the box. Grocy is told what was taken, not what came back.
+* **The phone** (`js/mock/pantry.js`, checked by `tests/data/pantry_vectors.json`) sends `weighed`, `entry` and `item_id` only to a server
+  whose `/push/v1/about` has `services.pantry_takes`.
+* **A food's numbers** (`js/views/foodfacts.js`, `KH.foodFacts`): one block with the numbers, the source and the warning on an Open Food
+  Facts food, in the pantry form and, on a tap, in lists of scanned, photographed and receipt foods. "Not listed" is never 0.
+
 ## Meal prep (design note 56)
 
 Several containers of one recipe, made at once and eaten one at a time.
 
-* **Screens** (`js/views/preps.js`, `#kitchen/prep`, `#sheet-prep`). Ready to eat, To prep and Used up. New prep picks a recipe, the
-  number of containers, and for each food now or on the day (`KH.make.forLater` guesses). Filling can be ticked off or weighed.
+* **Screens** (`js/views/preps.js`, `#kitchen/prep`, `#sheet-prep`). Ready to eat, To prep and Used up. New prep picks a recipe, or a
+  food that is searched, scanned or taken from the pantry (`js/views/foodpick.js`, `KH.foodPick`, also in Cook together); more foods can be
+  added the same way, and a scanned food is not put in the pantry. Then the number of containers, and for each food now or on the day (`KH.make.forLater` guesses). Filling can be ticked off or weighed.
 * **Data** (schema step 60). `preps`: `items_json` is what one container holds, `[{food_id, servings, later}]`; `containers` (1 to
   60), `gone`, `made_at` (NULL while still to prep), `prep_on`, `best_before`, `place`, `meal`. `prep_uses`: one container on one
   person's day, with the `client_id` of each log entry. Planned or eaten is read from those entries, so nothing is counted twice.

@@ -31,7 +31,7 @@ def test_removing_and_throwing_out_ask_first():
 
 def test_a_container_is_never_weighed_with_the_food():
     """The scale fills in a weight only after Zero, and only once it has read empty since."""
-    reading = VIEW[VIEW.index("const read = (view)"):]
+    reading = VIEW[VIEW.index("const read = (r)"):]
     assert reading.index("if (!zeroed)") < reading.index("if (!empty) return;") < reading.index("input.value = String(r.grams)")
 
 
@@ -53,3 +53,14 @@ def test_what_waits_for_the_day():
 def test_the_pantry_lists_what_is_ready_to_eat():
     page = (STATIC / "js" / "views" / "pantry_page.js").read_text(encoding="utf-8")
     assert "ask('/api/batches', 'batches'), ask('/api/preps', 'preps')" in page and "'Ready to eat'" in page
+
+
+def test_a_food_can_be_scanned_or_taken_from_the_pantry():
+    """Owner, 2026-12-25: "the meal prep should also have a scanner or add from pantry". Scanning puts nothing in the pantry."""
+    picker = (STATIC / "js/views/foodpick.js").read_text(encoding="utf-8")
+    cook = (STATIC / "js/views/cook.js").read_text(encoding="utf-8")
+    assert VIEW.count("KH.foodPick.scanButton(") == 2 and "KH.foodPick.pantryList(onFood)" in VIEW  # a new prep, and one more food for it
+    assert "KH.foodPick.scanButton(take)" in cook and "KH.foodPick.pantryList(take)" in cook
+    assert "'POST'" not in picker and "it.food_id != null" in picker
+    assert INDEX.index('src="js/views/foodpick.js"') < INDEX.index('src="js/views/cook.js"')
+    assert "'/js/views/foodpick.js'" in (STATIC / "sw.js").read_text(encoding="utf-8")

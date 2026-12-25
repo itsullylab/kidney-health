@@ -55,8 +55,8 @@ The server looks in this order and stops at the first match:
 |---|---|---|
 | 1 | Foods you already saved with this barcode, and products you scanned before | nothing |
 | 2 | Products someone on your server looked up before | the same as 3 or 4: you get them only if you could look them up yourself |
-| 3 | **Open Food Facts**, a free database that anyone can edit | the admin switches it on **and** you agree in **Settings → Food data** |
-| 4 | **USDA FoodData Central, branded foods** (US products) | a USDA key, shared by the admin or your own |
+| 3 | **USDA FoodData Central, branded foods** (US products) | a USDA key, shared by the admin or your own |
+| 4, the backup | **Open Food Facts**, a free database that anyone can edit | the admin switches it on **and** you agree in **Settings → Food data** |
 
 **Open Food Facts is off until your admin switches it on** in **Server administration → Server settings** or on the
 first-run setup screen ([architecture contract][ARCH], v0.3 item 8), and then each person decides for their own scans
@@ -64,8 +64,9 @@ with **"Send barcodes I scan to Open Food Facts"**. Its data is shared under the
 and the app shows "Product data © Open Food Facts contributors (ODbL)" on those foods
 ([Open Food Facts][OFF-API]; [ODbL][ODBL]). USDA data is public domain ([USDA API guide][FDC-API]).
 
-For a US-labeled product found in both, the app takes the numbers from USDA (they come from the
-maker) and fills gaps from Open Food Facts ([design note 03][NOTE03]).
+USDA is asked first, because its numbers come from the maker ([design note 03][NOTE03]). Open Food Facts is only the backup, for
+a product USDA does not have. The app never mixes the two: a number USDA does not list shows as unknown. A food from Open Food Facts
+shows a warning that it is not from USDA and can be wrong. Check it against the label.
 
 ## Check before you save
 
@@ -130,6 +131,14 @@ The plain **New food** button opens the same form without the steps:
 4. Type or paste the **ingredients** so the app can set the additive flags.
 5. Save. The new food keeps the barcode, so the next scan finds it at once.
 
+### Correct a food's numbers
+
+Labels change, and a database can be wrong. When you add a food or change an entry, tap **Not right? Correct the numbers** under its
+nutrients. In the pantry it is next to the food. Copy the numbers from the label and tap **Save the correction**.
+
+It is saved as your own food. The next scan and search find yours, and no database changes it back. Days you already logged keep
+the numbers they had. If you were changing an entry, that entry gets the new ones.
+
 **Optional: let AI read the label.** If your admin switched on AI with photos and you opted in, tap **Scan** on
 **Add**, then **Label photo**, or **Read the label for me (AI)** under the photo in New food, sends the photo to
 the AI ([Optional AI](ai.md)). Your phone first redraws it, which
@@ -153,6 +162,9 @@ until you tap **Add selected** (as planned, unless you choose eaten). Portions f
 rough: in a 2025 test the best AI models were off by about 36 % on average, and they guessed too low for
 large portions ([Fridolfsson 2025][FRIDOLFSSON25]). On a 60 g carbohydrate meal, that is about 20 g too
 many or too few. Weigh or measure when it matters.
+
+The answer says which AI gave it, such as **Answer from Local AI**. Each other AI you ticked has its own **Try** button, on the same
+photo. If the packet has a barcode, tap **Ignore barcodes** in the iPhone app's camera first.
 
 !!! warning "Do not count carbohydrate for insulin from a photo estimate alone"
     Use the label, a scale or your usual measured portion. If you are unsure and your glucose drops,

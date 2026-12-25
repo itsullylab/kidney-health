@@ -1712,6 +1712,8 @@
       </button>
     </div>
     <div class="sheet-body">
+      <!-- An Open Food Facts food: less accurate than USDA (js/scan.js renderWarning). It stops nothing. -->
+      <p id="sheet-entry-warning" class="source-warning" role="note" hidden></p>
       <div id="sheet-entry-flags" class="flag-chips"></div>
       <p id="sheet-entry-notes" class="food-notes" hidden></p>
       <!-- Where the data came from (js/scan.js renderProvenance): attribution, quality notes, additives, ingredients -->
@@ -1822,6 +1824,10 @@
         </div>
       </div>
 
+      <div class="entry-take" id="entry-take-row" hidden>
+        <label class="check" for="entry-take"><input type="checkbox" id="entry-take" checked><span class="check-text">Take it out of the pantry</span></label>
+        <button type="button" class="link-btn" id="entry-take-weigh">Weigh the box instead</button>
+      </div>
       <div class="warnings" id="entry-warnings" aria-live="polite"></div>
       <!-- Meal guidance (js/views/guidance.js). "Used to treat a low" sits under the warnings it changes (ticked,
            they become a plain note: a low treatment is never warned against), so the warnings stay where they
@@ -1845,6 +1851,8 @@
           <summary>All nutrients</summary>
           <div id="entry-preview-all" class="nutrient-grid"></div>
         </details>
+        <!-- Numbers that do not match the label (js/views/add.js correctFood) -->
+        <button class="link-btn" type="button" id="entry-fix" hidden>Not right? Correct the numbers</button>
       </div>
     </div>
     <div class="sheet-foot">
@@ -3349,6 +3357,8 @@
 <script src="js/views/scale.js"></script>
 <script src="js/views/left.js"></script>
 <script src="js/views/make.js"></script>
+<script src="js/views/foodfacts.js"></script>
+<script src="js/views/foodpick.js"></script>
 <script src="js/views/cook.js"></script>
 <script src="js/views/preps.js"></script>
 <script src="js/views/pantry.js"></script>

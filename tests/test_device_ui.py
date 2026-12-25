@@ -310,7 +310,7 @@ def test_settings_device_section_is_drawn_once_when_renders_overlap() -> None:
 def test_the_demo_answers_the_barcode_route_with_the_servers_reasons() -> None:
     assert "route('POST', '/api/foods/barcode'" in MOCK_BARCODE
     server = (ROOT / "app" / "barcode.py").read_text(encoding="utf-8")
-    for reason in set(re.findall(r"reason['\"]?\s*[:=]\s*['\"]([a-z_]+)['\"]", MOCK_BARCODE)):
+    for reason in set(re.findall(r"reason['\"]?\s*[:=]\s*['\"]([a-z_]+)['\"]", MOCK_BARCODE)) - {"server_unreachable"}:  # the phone's own
         assert reason in server, f"the demo answers reason {reason!r}, the server never does"
     assert "off_consent_required" in MOCK_BARCODE
     # Every recorded product carries the ODbL licence and an https product page.
@@ -354,7 +354,7 @@ def test_scan_starts_the_camera_when_the_person_prefers_it() -> None:
     the switch. device.py (live) checks both settings with Chromium's fake camera."""
     scan = (STATIC / "js" / "scan.js").read_text(encoding="utf-8")
     settings = (STATIC / "js" / "views" / "settings.js").read_text(encoding="utf-8")
-    opener = _function_body(scan, "function open({ trigger: from = null, onPick = null, onClose = null } = {})")
+    opener = _function_body(scan, "function open({ trigger: from = null, onPick = null, onClose = null, use = null } = {})")
     assert "if (canLive) {" in opener and "startCamera({ auto: mine })" in opener and "cameraPreferred()" in opener
     pref = _function_body(scan, "async function cameraPreferred()")
     assert "res.settings['food.scan_prefer_camera']" in pref and "return !item || item.value !== false;" in pref

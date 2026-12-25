@@ -306,6 +306,7 @@
     $('#entry-save').textContent = mode === 'add' ? 'Add to meal' : 'Save changes';
     const name = food ? food.name : entry.food_name;
     sheet.perServing = food ? food.nutrients : perServingFromEntry(entry);
+    drawFix();
     renderSheetFood();
     setMeal($('#entry-meal'), entry ? entry.meal : meal || state.addMealHint || defaultMealForNow());
     setStatus($('#entry-status'), entry ? entry.status || 'eaten' : status || state.addStatusHint || defaultStatusFor(state.date));
@@ -325,6 +326,7 @@
     if (food && !entryGrams.value) syncGramsFromServings();
     showAmount();
     if (KH.guidance) KH.guidance.entry.open({ mode, food, entry, onChange: updatePreview });
+    findStock(mode, food, turn);
     updatePreview();
     entryButtons();
     sheets.open(entryDlg, trigger, entryServings);
@@ -343,6 +345,62 @@
       }
     }
   }
+  // "Correct the numbers" on the entry sheet. Adding: the sheet goes on with the corrected food. Changing an entry: that entry gets
+  // the new numbers too; other days keep theirs.
+  const fixBtn = $('#entry-fix');
+  function drawFix() { if (fixBtn) fixBtn.hidden = !canFix(sheet.food) || !!(sheet.entry && sheet.entry.pending); }
+  if (fixBtn) fixBtn.addEventListener('click', () => {
+    const { food, entry, mode } = sheet;
+    if (!food || sheet.busy) return;
+    correctFood(food, { trigger: fixBtn, onFixed: async (mine) => {
+      runSearch();
+      if (mode === 'add') {
+        if (!entryDlg.open || sheet.food !== food) return;
+        const servings = servingsValue();
+        const grams = sheet.lastEdited === 'grams' ? entryGrams.value : '';
+        const more = { meal: selectedMeal($('#entry-meal')), status: selectedStatus($('#entry-status')), servings };
+        entryDlg.close();
+        await openEntrySheet('add', { food: mine, ...more });
+        if (grams) { entryGrams.value = grams; entryGrams.dispatchEvent(new Event('input', { bubbles: true })); }
+        return;
+      }
+      await api.updateEntry(entry.id, { food_id: mine.id }, entry);
+      state.dayLoadedFor = null;
+      entryDlg.close();
+      KH.views.today.loadDay();
+    } });
+  });
+  // The food is in the pantry (owner, 2026-12-25): what is logged can come out of it, and the box can be weighed for the amount. The
+  // stock follows the entry when it is changed or deleted (app/pantry.py follow_entry).
+  const takeRow = $('#entry-take-row');
+  function drawTake() { takeRow.hidden = !sheet.stock || selectedStatus($('#entry-status')) === 'planned'; }
+  async function findStock(mode, food, turn) {
+    sheet.stock = null; sheet.takeItem = null; $('#entry-take').checked = true; drawTake();
+    if (mode !== 'add' || !KH.views.pantry || !food || !food.serving_g || !KH.off.weightKnown(food)) return;
+    const items = await KH.views.pantry.matching([food.id]);
+    if (!entryCurrent(turn) || !items) return;
+    const mine = items.filter((it) => it.food_id === food.id && (it.unit || 'g') === 'g' && (it.packs > 0 || it.open_g > 0));
+    if (mine.length) { sheet.stock = mine; drawTake(); }
+  }
+  $('#entry-status').addEventListener('change', drawTake);
+  $('#entry-take-weigh').addEventListener('click', (e) => {
+    if (!sheet.stock || sheet.busy) return;
+    const turn = sheet.turn;
+    const item = [...sheet.stock].sort((a, b) => (b.open_g > 0) - (a.open_g > 0) || (a.best_before || '9').localeCompare(b.best_before || '9') || a.id - b.id)[0];
+    KH.views.pantry.weighFor(item, e.currentTarget, (grams) => {
+      if (!entryCurrent(turn)) return;
+      sheet.takeItem = item.id; $('#entry-take').checked = true;
+      entryGrams.value = String(grams); entryGrams.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+  // After the entry is saved. Answers what to add to the message.
+  async function takeStock(created, food, servings, grams, itemId) {
+    const g = grams != null ? grams : Math.round(servings * food.serving_g * 10) / 10;
+    try {
+      const res = await KH.views.pantry.takeFor(created, { food_id: food.id, grams: g, ...(itemId ? { item_id: itemId } : {}) });
+      return res.used.length ? '. Taken out of the pantry' : '';
+    } catch (e) { return '. The pantry could not be updated'; }
+  }
   function applyPendingFood() {
     const pending = sheet.pendingFood;
     if (!pending || (sheet.busy && sheet.writeTurn === sheet.turn)) return;
@@ -351,6 +409,7 @@
     if (!entryCurrent(turn)) return;
     sheet.food = f;
     sheet.perServing = f.nutrients;
+    drawFix();
     entryGrams.disabled = false;
     $('#entry-grams-hint').textContent = `1 serving = ${fmtNum(f.serving_g, 'fluid_ml')} g`;
     applyWeightRule(f);
@@ -380,6 +439,7 @@
     const kidneyNotes = !(KH.ui && KH.ui.GENERAL) && f && f.kidney_notes ? f.kidney_notes : ''; // general edition: no kidney notes
     notes.hidden = !kidneyNotes;
     notes.textContent = kidneyNotes;
+    if (KH.scan) KH.scan.renderWarning($('#sheet-entry-warning'), f);
     if (KH.scan) KH.scan.renderProvenance($('#sheet-entry-provenance'), f); else $('#sheet-entry-provenance').hidden = true;
   }
   // A product with only prepared values (Open Food Facts) is logged in servings: its values are per serving as
@@ -527,14 +587,16 @@
         if (grams != null) body.grams = grams;
         const purpose = KH.guidance ? KH.guidance.entry.purpose('add') : undefined;
         if (purpose) body.purpose = purpose;
+        const taking = !takeRow.hidden && $('#entry-take').checked && status === 'eaten' ? { food: sheet.food, item: sheet.takeItem } : null;
         const created = await api.addEntry(body);
         state.dayLoadedFor = null;
+        const out = taking ? await takeStock(created, taking.food, sv, grams, taking.item) : '';
         if (!current()) return;
         entryDlg.close();
         const when = date !== todayStr() ? `, ${fmtDateLong(date)}` : '';
         // Offline (js/offline.js), the entry waits on this device and syncs when the server is reachable.
         const verb = created && created.pending ? 'Saved on this device:' : status === 'planned' ? 'Planned' : 'Added';
-        toast(`${verb} ${created.food_name || sheet.food.name} ${status === 'planned' ? 'for' : 'to'} ${MEAL_LABEL[meal].toLowerCase()}${when}`, 'ok');
+        toast(`${verb} ${created.food_name || sheet.food.name} ${status === 'planned' ? 'for' : 'to'} ${MEAL_LABEL[meal].toLowerCase()}${when}${out}`, 'ok');
         state.dayLoadedFor = null;
         router.show('today');
       } else {
@@ -670,19 +732,60 @@
   // Quick add, fresh; from a barcode that was not found, prefilled with its name and number (note 03 R7).
   // `guide` turns it into the three steps for a food that is in no database (design note 45; js/scan.js). `onSaved` is the Pantry
   // asking for the food: it is saved without a log entry and handed back with the pack size.
+  // Correct a food's numbers (owner, 2026-12-25: "we need a option to correct an item nutrients"). The same form, filled in. Your own
+  // food is changed. Any other food becomes your own copy, with its barcode, so the next scan finds yours and nothing overwrites it.
+  let fixing = null; // { food, onFixed } while Quick add is open for that
+  const canFix = (f) => !!f && f.id != null && !(KH.off && !KH.off.weightKnown(f)); // "as prepared" values go with that product only
+  function correctFood(food, { trigger = null, onFixed = null } = {}) {
+    openQuick({ name: food.name, gtin: food.gtin || '', trigger, fix: { food, onFixed } });
+  }
+  function fillFrom(f) {
+    $('#q-serving-desc').value = f.serving_desc || '1 serving';
+    $('#q-serving-g').value = String(f.serving_g);
+    $('#q-ingredients').value = f.ingredients_text || '';
+    for (const inp of $$('#quick-nutrients input')) {
+      const v = (f.nutrients || {})[inp.dataset.nutrient];
+      inp.value = v == null ? '' : String(Math.round(v * 100) / 100);
+    }
+    for (const box of $$('#quick-flags input')) box.checked = (f.flags || []).includes(box.dataset.flag);
+  }
+  async function saveFix(food, body) {
+    const shown = new Set($$('#quick-flags input').map((i) => i.dataset.flag));
+    const whole = { ...body, brand: food.brand || null, category: food.category || null, kidney_notes: food.kidney_notes || null,
+      ingredients_text: body.ingredients_text || null, gtin: body.gtin || null,
+      flags: [...body.flags, ...(food.flags || []).filter((f) => !shown.has(f))] }; // a flag this form does not show is kept
+    if (food.source === 'custom') return KH.request('PUT', `/api/foods/${food.id}`, whole);
+    const copy = await KH.request('POST', `/api/foods/${food.id}/copy`);
+    let mine;
+    try { mine = await KH.request('PUT', `/api/foods/${copy.id}`, whole); } catch (e) {
+      await api.deleteFood(copy.id).catch(() => {}); // refused: no unchanged copy is left behind
+      throw e;
+    }
+    // Yours takes the place of the one it came from in the pantry. A slip here loses no correction.
+    try {
+      const { items } = await KH.request('GET', '/api/pantry');
+      const FIELDS = ['name', 'place', 'unit', 'packs', 'pack_g', 'open_g', 'tare_g', 'best_before', 'barcode'];
+      for (const it of items.filter((x) => x.food_id === food.id)) {
+        await KH.request('PUT', `/api/pantry/${it.id}`, { ...Object.fromEntries(FIELDS.map((k) => [k, it[k]])), food_id: mine.id });
+      }
+    } catch (e) { /* the pantry keeps the food it had */ }
+    return mine;
+  }
   let quickSaved = null; // the Pantry's callback while Quick add is open for it
   let quickOnly = false; // "Save, do not log" was pressed
-  function openQuick({ name = '', gtin = '', trigger = null, photoFirst = false, guide = false, onSaved = null } = {}) {
+  function openQuick({ name = '', gtin = '', trigger = null, photoFirst = false, guide = false, onSaved = null, saveText = null, fix = null } = {}) {
     quickTurn++;
+    fixing = fix;
     quickSaved = typeof onSaved === 'function' ? onSaved : null;
     quickOnly = false;
-    quickDlg.classList.toggle('for-pantry', !!quickSaved);
-    $('#sheet-quick-title').textContent = 'New food'; // was "Quick add" (owner, 2026-12-19: it is how you add a food the list lacks)
+    quickDlg.classList.toggle('for-pantry', !!quickSaved || !!fix); // no meal and no servings to log
+    $('#sheet-quick-title').textContent = fix ? 'Correct the numbers' : 'New food'; // was "Quick add" (owner, 2026-12-19: it is how you add a food the list lacks)
     const barcode = guide && !gtin && !onSaved; // New food from Add starts with the barcode
-    $('#sheet-quick-sub').textContent = barcode ? 'Add a food from its pack, one short step at a time.'
+    $('#sheet-quick-sub').textContent = fix ? `Copy them from the label. ${fix.food.source === 'custom' ? '' : 'It is saved as your own food, and a scan finds yours from then on. '}What you logged on other days keeps its numbers.`
+      : barcode ? 'Add a food from its pack, one short step at a time.'
       : guide ? 'For a food that is in no database. Three short steps from its pack.'
       : 'Not in the list? Add it from its label. It is saved as your own food, so you can log it again.';
-    $('#quick-save').textContent = quickSaved ? 'Save and add to the pantry' : 'Log it';
+    $('#quick-save').textContent = fix ? 'Save the correction' : quickSaved ? saveText || 'Save and add to the pantry' : 'Log it';
     $('#quick-save-only').hidden = !guide || !!quickSaved;
     quickForm.reset();
     KH.forms.clearFieldErrors(quickForm);
@@ -694,13 +797,14 @@
     setMeal($('#quick-meal'), state.addMealHint || defaultMealForNow());
     setStatus($('#quick-status'), state.addStatusHint || defaultStatusFor(state.date));
     if (KH.scan) KH.scan.quickOpened({ photoFirst, guide, name, barcode });
+    if (fix) fillFrom(fix.food);
     updateQuickPreview();
     $('#quick-save').disabled = quickBusy;
     sheets.open(quickDlg, trigger, barcode ? $('#q-guide-scan') : guide ? $('#q-front') : photoFirst ? $('#q-photo') : $('#q-name'));
     if (KH.scale && KH.scale.quickOpened) KH.scale.quickOpened(); // "Use the kitchen scale" under Servings when there is one
   }
   $('#quick-save-only').addEventListener('click', () => { quickOnly = true; quickForm.requestSubmit(); });
-  quickDlg.addEventListener('close', () => { quickSaved = null; quickOnly = false; });
+  quickDlg.addEventListener('close', () => { quickSaved = null; quickOnly = false; fixing = null; });
   $('#btn-quick').addEventListener('click', (e) => openQuick({ trigger: e.currentTarget, guide: true }));
   // The Plan a meal and Pantry cards (owner, 2026-12-20). Add to pantry opens the camera first when the AI can read the photo.
   $('#add-plan-open').addEventListener('click', () => router.show('plan'));
@@ -725,6 +829,7 @@
     KH.forms.clearFieldErrors(quickForm);
     const only = quickOnly || !!quickSaved; // save the food, write no log entry
     const hand = quickSaved;
+    const fix = fixing;
     quickOnly = false;
     const name = $('#q-name').value.trim();
     if (!name) { KH.forms.fieldError($('#q-name'), 'Give the food a name.'); toast('Give the food a name', 'error'); $('#q-name').focus(); return; }
@@ -750,6 +855,15 @@
     const current = () => quickDlg.open && quickTurn === turn;
     quickBusy = true; $('#quick-save').disabled = true; $('#quick-save-only').disabled = true;
     try {
+      if (fix) {
+        const mine = await saveFix(fix.food, { name, serving_desc: body.serving_desc, serving_g: body.serving_g, nutrients, flags,
+          gtin: body.gtin, ingredients_text: body.ingredients_text });
+        if (!current()) return;
+        quickDlg.close();
+        toast(`Corrected ${mine.name}.`, 'ok');
+        if (fix.onFixed) await fix.onFixed(mine);
+        return;
+      }
       if (only) {
         // The food alone (POST /api/foods): for the Pantry, or to log another day.
         const food = { name, serving_desc: body.serving_desc, serving_g: body.serving_g, nutrients, flags };
@@ -898,5 +1012,5 @@
   }
 
   router.register('add', () => initAdd());
-  KH.views.add = { initAdd, runSearch, renderSavedShortcuts, openEntrySheet, setServings, openQuick, openUsda };
+  KH.views.add = { initAdd, runSearch, renderSavedShortcuts, openEntrySheet, setServings, openQuick, openUsda, correctFood, canFix };
 })();

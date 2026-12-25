@@ -83,7 +83,7 @@
       // has not opted in on the server can do it from the phone (owner, 2026-12-20: the AI switch vanished on the iPhone).
       aiServer: ai && typeof ai.enabled === 'boolean' ? ai.enabled : pick('ai'),
       recipe: service('recipe_import'), instacart: service('instacart'), listSync: service('list_sync'),
-      pantry: service('pantry'), pantryLinks: service('pantry_links'), // the server's pantry (js/mock/pantry.js)
+      pantry: service('pantry'), pantryTakes: service('pantry_takes'), pantryLinks: service('pantry_links'), // the server's pantry (js/mock/pantry.js)
       kitchen: service('kitchen'), // the server's batches, preps and pots (js/mock/server_kitchen.js)
       recipeApps: service('recipe_apps'), // recipes from the person's own recipe app (js/mock/pantry.js)
       changes: isDict(json.sync) && typeof json.sync.changes === 'boolean' ? json.sync.changes : pick('changes'), // the change feed (note 39 step 5)
@@ -139,6 +139,9 @@
     const flag = k.about ? k.about[what] : null;
     return flag !== false;
   }
+
+  // Is this phone paired both ways with a server that cannot be asked now (offline, busy or failing)?
+  async function unreachable() { return ['offline', 'error'].includes((await check()).state); }
 
   // One request through the gateway. `path` is the /api path (or a /push/v1 path). Answers { status, json, retryAfter } when the
   // server answered, { offline: true } when it could not be reached, or { error } when the app refused or is missing.
@@ -263,7 +266,7 @@
   }
 
   M.serverApi = {
-    check, offers, call, failWith, forget, readAbout, base64, localize, foodHere, pairedHost,
+    check, offers, unreachable, call, failWith, forget, readAbout, base64, localize, foodHere, pairedHost,
     status: () => known,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };

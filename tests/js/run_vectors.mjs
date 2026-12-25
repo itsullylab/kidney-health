@@ -545,6 +545,7 @@ function barcodeVectors(KH) {
     expect(`scan(${JSON.stringify(c.tags)}, ${JSON.stringify(c.text).slice(0, 80)}, ${JSON.stringify(c.name)})`, got, c.result);
   }
   for (const c of doc.quality_cases) expect(`quality_items(${JSON.stringify(c.codes)})`, KH.off.qualityItems(c.codes), c.items);
+  for (const c of doc.warning_cases) expect(`off.warning(${c.usda})`, KH.off.warning(c.usda), c.result);
   // The demo's embedded rows are the generated ones (tests/test_barcode_vectors.py checks the file too).
   expect('js/mock/barcode.js DEMO_PRODUCTS', KH.mock.DEMO_PRODUCTS,
     doc.demo_products.map((p) => ({ fixture: p.fixture, code: p.code, format: p.format, row: p.row, pack: p.pack })));
@@ -1242,11 +1243,14 @@ function pantryVectors() {
 
   const FOOD = /\{\{food:(\d+)\}\}/g;
   const foods = {};
+  const names = {}; // "{{item:<name>}}" and "{{entry:n}}": ids the script made
   const withFoods = (v) => {
     if (typeof v === 'string') {
       const whole = /^\{\{food:(\d+)\}\}$/.exec(v);
       if (whole) return foods[whole[1]];
-      return v.replace(FOOD, (m, k) => String(foods[k]));
+      const named = /^\{\{((?:item|entry):[^}]+)\}\}$/.exec(v);
+      if (named) return names[named[1]];
+      return v.replace(FOOD, (m, k) => String(foods[k])).replace(/\{\{((?:item|entry):[^}]+)\}\}/g, (m, k) => String(names[k]));
     }
     if (Array.isArray(v)) return v.map(withFoods);
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([key, x]) => [key, withFoods(x)]));
@@ -1259,7 +1263,7 @@ function pantryVectors() {
     }
     if (Array.isArray(v)) return v.map((x) => asMarkers(x, key));
     if (v && typeof v === 'object') {
-      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (k === 'created_at' || k === 'updated_at') && typeof x === 'string' ? '<ts>' : asMarkers(x, k)]));
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (k === 'created_at' || k === 'updated_at' || k === 'weighed_at') && typeof x === 'string' ? '<ts>' : asMarkers(x, k)]));
     }
     return v;
   };
@@ -1270,7 +1274,9 @@ function pantryVectors() {
     try {
       const body = step.body === undefined ? undefined : withFoods(step.body);
       const res = api.handle(step.method, withFoods(step.path), body);
-      if (step.food !== undefined) { foods[step.food] = res.id; got = { ok: true }; } else got = { ok: true, body: res == null ? null : asMarkers(plain(res)) };
+      if (step.entry !== undefined) names[`entry:${step.entry}`] = res.id;
+      if (res && 'tare_g' in res) names[`item:${res.name}`] = res.id;
+      if (step.food !== undefined) { foods[step.food] = res.id; got = { ok: true }; } else if (step.hide) got = { ok: true }; else got = { ok: true, body: res == null ? null : asMarkers(plain(res)) };
     } catch (e) {
       got = e instanceof KH.mock.ApiError ? { ok: false, status: e.status, detail: e.detail } : { exception: String((e && e.stack) || e) };
     }
