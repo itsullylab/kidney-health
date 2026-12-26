@@ -336,6 +336,7 @@ and `/push/v1`" below), skip the cookie checks (`X-Requested-With`, `Sec-Fetch-S
   and `GET /api/meta`" below.
 
 ### Profile
+* `GET /api/profile/earlier-targets` → `{targets, saved_at}`, `POST` puts them back (`app/earlier_targets.py`): lost targets from the server's own copies
 * `GET /api/profile` → Profile
 * `PUT /api/profile` body ProfileUpdate (any subset of fields) → Profile
 * `GET /api/profile/suggested-targets` → `{"targets": Targets, "notes": [string]}` computed
@@ -1519,7 +1520,7 @@ audited; they are sealed with Fernet under keys derived from `SECRET_KEY` (`app/
 | `GET /api/admin/keys` · `PUT/DELETE /api/admin/keys/{provider}` | shared keys: `{providers: [{provider, label, shared: {set, source ("db"\|"env"), locked, last4?, updated_at?}}]}`; PUT `{api_key, test?}`; an env key (`USDA_API_KEY[_FILE]`) is locked (409); 403 in none mode |
 | `GET /api/admin/usage?days=30` | → `{days, usage: [{user_id, username, provider, key_scope, requests}]}` (counts only) |
 | `GET /api/admin/audit?before=&limit=` | → `{events: [{id, at, actor_user_id, ip_prefix, action, target_type, target_id, details}]}` |
-| `GET /api/admin/about` | → `{version, schema_version, auth_mode, accounts, https, public_url, secret_key: {source, on_data_volume, warning, secrets: {current, older_key, unreadable}}, proxy: {first_forwarded_peer, ignored_identity_headers, …}, pre_v3_backup, last_backup_at, backup_reminder_days, oidc: {enabled, issuer, client_id, secret ("set"\|"not set"), scopes, private_issuer_allowed, redirect_uri, discovery ("ok" or a short reason)}}` (never the client secret; note 24 §10) (`BACKUP_REMINDER_DAYS`, 0 = no reminder; `last_backup_at` is the newest `backup.created`, which `app.admin backup` and `app.admin record-backup` write) |
+| `GET /api/admin/about` | → `{version, schema_version, database: {bytes, free_bytes}, auth_mode, accounts, https, public_url, secret_key: {source, on_data_volume, warning, secrets: {current, older_key, unreadable}}, proxy: {first_forwarded_peer, ignored_identity_headers, …}, pre_v3_backup, last_backup_at, backup_reminder_days, oidc: {enabled, issuer, client_id, secret ("set"\|"not set"), scopes, private_issuer_allowed, redirect_uri, discovery ("ok" or a short reason)}}` (never the client secret; note 24 §10) (`BACKUP_REMINDER_DAYS`, 0 = no reminder; `last_backup_at` is the newest `backup.created`, which `app.admin backup` and `app.admin record-backup` write) |
 | `POST /api/admin/email/test` | *(re-auth)* → `{sent: true, to}`: a test email to the admin's own confirmed address, waiting for the mail server (note 34). 409 email off, or no confirmed address; 502 `{detail, error}` with a plain reason when sending failed. Shares `email_confirm`. `GET /api/admin/about` has `email: {enabled, configured, host, port, security, sender, login}` (never the password), and `GET /api/admin/users` has `email_confirmed` per account (never the address) and `reset_link.via` (`"email"` or `"link"`) |
 
 With `AUTH_MODE=none` the users and invites routes answer 404.
@@ -1910,7 +1911,9 @@ lab validation messages, history, deletion, the kidney-function card, ~150 sugge
   *Kidneys and diabetes* (transplant date only without dialysis; dialysis days and urine on
   hemodialysis; urine, ultrafiltration and dialysate calories on peritoneal; weight relabelled dry
   weight on dialysis), *Blood and urine tests* (newest results, eGFR line, *Lab results*), *Daily
-  targets* (protein and calcium as ranges, fiber as a goal `{min}`). *Suggest targets* still needs the
+  targets* (protein, calcium and fat as ranges, saturated fat and sugars as maximums, fiber as a goal `{min}`). Saving sends only the
+  fields and targets that differ from what the form was filled with, and nothing when the profile never loaded. Today always shows
+  the day's fat (Feed Me: calories, carbohydrate and protein too), with "No target set" when there is none. *Suggest targets* still needs the
   form to match the saved profile; its panel shows the alert, the changes against the saved targets
   (reason: the deciding rule's first sentence), the derived values, every target with *Why this
   number?* (note, rule id, grade, *Expert opinion* badge with `opinion_note`, source link), lab notes,

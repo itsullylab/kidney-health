@@ -278,21 +278,60 @@
     fillAbout(p);
     syncConditionalFields();
     fillTargets(p.targets || {});
+    try { filled = formBody(readTargets()); } catch (e) { filled = {}; }
     $('#suggest-notes').hidden = true;
     $('#suggest-refusal').hidden = true;
     clearErrors();
     setUnsaved(false);
     renderTargetsStale();
     renderTargetsReview();
+    offerEarlier(p, $('#targets-earlier'));
     // A fresh database already has a profile row (with a creation timestamp); only call it
     // "saved" once the person has actually stored something.
     const hasContent = p.weight_kg != null || p.height_cm != null || !!p.name || !!p.birth_month || Object.values(p.targets || {}).some((v) => v != null);
     $('#profile-saved').textContent = p.updated_at && hasContent ? `Last saved ${dateText(DATE_TIME, new Date(p.updated_at))}` : '';
   }
 
+  // The person has no targets now, but one of the server's own database copies has some (app/earlier_targets.py): show them with one
+  // button. Today shows the same box in Daily status (js/views/today.js).
+  async function offerEarlier(profile, box) {
+    clear(box);
+    box.hidden = true;
+    if (!profile || Object.values(profile.targets || {}).some((v) => v != null)) return;
+    let got;
+    try { got = await api.earlierTargets(); } catch (e) { return; } // offline, or a server from before this
+    if (!got || !got.targets || state.profile !== profile) return;
+    const name = { carbs_per_meal_g: 'Carbohydrate per meal', carbs_per_snack_g: 'Carbohydrate per snack' };
+    const button = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+      button.disabled = true;
+      try {
+        state.profile = await api.putBackTargets();
+        state.dayLoadedFor = null; state.trends = null; state.summary = null; state.plan = null; state.planStart = null;
+        toast('Your targets are back', 'ok');
+        if (unsaved) { fillTargets(state.profile.targets); filled = { ...(filled || {}), targets: readTargets() }; box.hidden = true; } else renderProfile();
+        if (box.id !== 'targets-earlier') KH.views.today.loadDay();
+      } catch (e) { button.disabled = false; toastError(e); }
+    } }, 'Put them back');
+    clear(box).append(h('div', { class: 'notes-title' }, 'Your daily targets are empty'),
+      h('p', {}, `A copy on your server still has the ones you saved${got.saved_at ? ` (${dateText(DATE_TIME, new Date(got.saved_at))})` : ''}:`),
+      h('ul', {}, Object.entries(got.targets).map(([k, v]) => h('li', {}, `${name[k] || NUT[k].label}: ${targetText(k, v)}`))), button);
+    box.hidden = false;
+  }
+
   // Unsaved changes. Typing, a tick or a suggestion marks the form. While it is marked, the Save row stays in view and says so,
   // and coming back to Profile keeps what was typed (the saved values are not filled in again over it).
   let unsaved = false;
+  // What the form held when the saved profile was last filled in, or null before that. Saving sends only what the person changed: a
+  // form that never loaded, or an old copy of the profile, must not clear targets or details nobody touched (owner, 2026-12-26).
+  let filled = null;
+  const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  function changedOnly(body, from) {
+    const out = {};
+    for (const [k, v] of Object.entries(body)) if (k !== 'targets' && !sameValue(v, from[k])) out[k] = v;
+    const targets = Object.fromEntries(Object.entries(body.targets || {}).filter(([k, v]) => !sameValue(v, (from.targets || {})[k])));
+    if (Object.keys(targets).length) out.targets = targets;
+    return out;
+  }
   function setUnsaved(on) {
     unsaved = !!on;
     profileForm.classList.toggle('unsaved', unsaved);
@@ -351,7 +390,7 @@
       const lo = numOrNull(minInp.value), hi = numOrNull(maxInp.value);
       if (lo == null && hi == null) targets[key] = null;
       else if (lo == null) targets[key] = hi;
-      else if (hi == null && (noKidneyDisease() || GOAL_KEYS.has(key))) targets[key] = { min: lo };
+      else if (hi == null && (noKidneyDisease() || GOAL_KEYS.has(key) || key === 'fat_g')) targets[key] = { min: lo };
       else if (hi == null) throw new FormProblem(`${label} needs a maximum when a minimum is set`, maxInp);
       else if (lo > hi) throw new FormProblem(`${label} minimum must not exceed the maximum`, minInp);
       else targets[key] = { min: lo, max: hi };
@@ -426,6 +465,11 @@
   }
   sheets.onSubmit(profileForm, async (e) => {
     e.preventDefault();
+    if (!filled) {
+      clearErrors();
+      $('#profile-form-error').append(h('p', {}, 'Your saved profile has not loaded yet, so nothing was saved. Open Profile again when your server can be reached.'));
+      return;
+    }
     let targets;
     try { targets = readTargets(); } catch (err) {
       clearErrors();
@@ -433,7 +477,7 @@
       if (err.input) { fieldError(err.input, err.message); err.input.focus(); }
       return;
     }
-    const body = formBody(targets);
+    const body = changedOnly(formBody(targets), filled);
     const btn = $('#btn-save-profile');
     const before = state.profile;
     btn.disabled = true;
@@ -851,5 +895,5 @@
     }).catch(toastError);
     loadLabsSummary();
   });
-  KH.views.profile = { setHeightUnit, setWeightUnit, renderProfile, fillTargets, readTargets, suggestTargetsIntoForm, targetText, sameTarget, renderTargetsReview, refusalFor };
+  KH.views.profile = { offerEarlier, setHeightUnit, setWeightUnit, renderProfile, fillTargets, readTargets, suggestTargetsIntoForm, targetText, sameTarget, renderTargetsReview, refusalFor };
 })();

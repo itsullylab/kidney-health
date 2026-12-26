@@ -1121,6 +1121,7 @@
           <button class="btn secondary" type="button" id="btn-suggest">Suggest targets</button>
         </div>
         <p class="hint">Leave a field blank to stop tracking that nutrient. Suggestions are starting points worked out from your <em>saved</em> profile and recent lab results (calories and protein are per kg of a reference weight; guidelines leave its choice to your care team). Discuss them with your care team before using them.</p>
+        <div id="targets-earlier" class="notes" role="status" hidden></div>
         <div id="targets-stale" class="notes targets-stale" role="status" hidden>
           <div class="notes-title">Check your daily targets</div>
           <p id="targets-stale-msg"></p>
@@ -1202,6 +1203,24 @@
           <div class="field">
             <label for="tg-calories_kcal">Calories (kcal)</label>
             <input id="tg-calories_kcal" data-target="calories_kcal" type="number" inputmode="numeric" min="0" step="50" placeholder="not tracked">
+          </div>
+          <div class="field range-field" role="group" aria-label="Fat (g)">
+            <span class="label" aria-hidden="true">Fat (g)</span>
+            <div class="range-inputs">
+              <label class="sr-only" for="tg-fat_g-min">Fat (g), at least</label>
+              <input id="tg-fat_g-min" data-range-min="fat_g" type="number" inputmode="numeric" min="0" step="1" placeholder="at least">
+              <span aria-hidden="true">to</span>
+              <label class="sr-only" for="tg-fat_g">Fat (g), at most</label>
+              <input id="tg-fat_g" data-range-max="fat_g" type="number" inputmode="numeric" min="0" step="1" placeholder="at most">
+            </div>
+          </div>
+          <div class="field">
+            <label for="tg-sat_fat_g">Saturated fat, at most (g)</label>
+            <input id="tg-sat_fat_g" data-target="sat_fat_g" type="number" inputmode="numeric" min="0" step="1" placeholder="not tracked">
+          </div>
+          <div class="field">
+            <label for="tg-sugar_g">Sugars, at most (g)</label>
+            <input id="tg-sugar_g" data-target="sugar_g" type="number" inputmode="numeric" min="0" step="1" placeholder="not tracked">
           </div>
           <div class="field">
             <label for="tg-fiber_g">Fiber, at least (g)</label>
