@@ -58,7 +58,7 @@ from .db import get_db, table_exists
 from .foods import Provenance, UsdaError, UsdaMapped
 from .gtin import GtinError, classify, normalize, off_code
 from .models import BarcodeLookup, BarcodeResult
-from .nutrients import NUTRIENT_KEYS
+from .nutrients import NUTRIENT_KEYS, as_printed
 
 log = logging.getLogger(f"{brand.LOGGER_NAME}.barcode")
 router = APIRouter(prefix="/api/foods", tags=["barcode"], dependencies=[Depends(current_user)])
@@ -539,6 +539,54 @@ def separate_sources(conn: sqlite3.Connection) -> int:
             _take_out_off(conn, row)
         else:
             continue
+        changed += 1
+    conn.commit()
+    return changed
+
+
+def recheck_printed(conn: sqlite3.Connection) -> int:
+    """Give the packaged foods saved before :func:`app.nutrients.as_printed` existed the numbers their labels print: USDA's branded
+    foods, and Open Food Facts' US ones. Foods a person corrected and entries already logged stay as they are. Runs at each start,
+    after :func:`recheck_off`; a second run finds nothing. Returns how many foods changed. Commits."""
+    changed = 0
+    for row in conn.execute("SELECT * FROM foods WHERE source IN ('off', 'usda') AND gtin IS NOT NULL AND hidden = 0").fetchall():
+        codes = foods.parse_list(row["quality_json"])
+        if {"no_serving", "prepared_values", "carbs_available"}.intersection(codes):
+            continue
+        before = {key: row[key] for key in NUTRIENT_KEYS}
+        after = as_printed(before)
+        size = foods.container_ml(row["serving_g"], row["serving_desc"]) if row["source"] == "usda" and "ml_as_g" in codes else None
+        if after == before and not size:
+            continue
+        if size and after["fluid_ml"] == row["serving_g"]:
+            after["fluid_ml"] = size[0]
+        conn.execute(f"UPDATE foods SET {', '.join(f'{key} = ?' for key in NUTRIENT_KEYS)}, serving_g = ?, serving_desc = ?, "
+                     "updated_at = ? WHERE id = ?",
+                     (*(after[key] for key in NUTRIENT_KEYS), *(size or (row["serving_g"], row["serving_desc"])), clock.now_iso(), row["id"]))
+        changed += 1
+    conn.commit()
+    return changed
+
+
+def recheck_off(conn: sqlite3.Connection) -> int:
+    """Look again at the Open Food Facts foods saved before :func:`app.off.doubtful` existed, and make the numbers that were
+    probably typed wrong unknown. Entries already logged keep theirs. Runs at each start; a second run finds nothing. A stored
+    number is a whole mg, which is only exact enough for servings of 100 g and up; a smaller one is checked at its next scan.
+    Returns how many foods changed. Commits."""
+    changed = 0
+    for row in conn.execute("SELECT * FROM foods WHERE source = 'off' AND hidden = 0 AND serving_g >= 100").fetchall():
+        codes = foods.parse_list(row["quality_json"])
+        if {"no_serving", "prepared_values"}.intersection(codes) or any(c.startswith("whole_serving") or c == "sodium_zero" for c in codes):
+            continue
+        nutrients = {key: row[key] for key in NUTRIENT_KEYS}
+        doubts = off.doubtful(nutrients, row["serving_g"], row["ingredients_text"], "carbs_available" not in codes)
+        if not doubts:
+            continue
+        off.leave_out(nutrients, doubts)
+        codes += doubts + [code for code, key in (("potassium_unknown", "potassium_mg"), ("phosphorus_unknown", "phosphorus_mg"))
+                           if nutrients[key] is None and code not in codes]
+        conn.execute("UPDATE foods SET sodium_mg = ?, potassium_mg = ?, phosphorus_mg = ?, calcium_mg = ?, quality_json = ?, updated_at = ? WHERE id = ?",
+                     (*(nutrients[k] for k in off.LABEL_MINERALS), json.dumps(codes), clock.now_iso(), row["id"]))
         changed += 1
     conn.commit()
     return changed

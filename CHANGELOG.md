@@ -5,6 +5,28 @@ follows [semantic versioning](https://semver.org/) from 0.3.0 on; until then min
 the API. Security fixes are released as patch versions of the newest minor version
 ([SECURITY.md](SECURITY.md#supported-versions)).
 
+## 0.39.0 — 2026-12-26
+
+Wrong numbers from Open Food Facts are caught, and USDA can be searched by name after a scan.
+
+### Upgrading from 0.38 (read this first)
+
+No new schema step. Change the image tag to `:0.39` and start it. At the first start the server checks the saved Open Food Facts foods and
+leaves out numbers that look typed wrong. Your log and the foods you corrected stay as they are.
+
+### Added
+
+* When USDA does not have a barcode, **Find it in USDA by name** looks for the same product in another package. You check its numbers
+  against your label and save it, and the next scan finds it. An Open Food Facts food has **Look for it in USDA by name**.
+
+### Fixed
+
+* US packaged foods show the numbers on the package. A shake with 160 calories on the front showed 158 or 159, because the app worked the
+  serving out from rounded amounts for 100 g. A bottle or can from USDA also shows its real size, such as 340 mL for 11.5 fl oz. Foods you already scanned are put right at the first start. Your log stays as it is.
+* Some Open Food Facts pages have a whole serving's potassium, calcium or sodium in the per 100 g box, so a 325 mL shake showed over three
+  times the potassium on its label. Those numbers are now left out, and the food says why.
+* Open Food Facts said 0 sodium for foods that list salt in their ingredients. Sodium is now "not listed" for them.
+
 ## 0.38.0 — 2026-12-26
 
 Open Food Facts is used only when you pick it.
