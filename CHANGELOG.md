@@ -5,6 +5,26 @@ follows [semantic versioning](https://semver.org/) from 0.3.0 on; until then min
 the API. Security fixes are released as patch versions of the newest minor version
 ([SECURITY.md](SECURITY.md#supported-versions)).
 
+## 0.35.0 — 2026-12-26
+
+You can add screenshots when you report a problem or suggest something.
+
+### Upgrading from 0.34 (read this first)
+
+Schema step 67 runs at the first start. It adds one table. Back up first, then change the image tag to `:0.35` and start it.
+Install the newest TestFlight build to add screenshots from the iPhone app.
+
+### Added
+
+* **Add a screenshot** to a problem or an idea: up to three pictures you saved. Only you and the admins can open them. They are never on
+  the list everyone sees and never sent to GitHub. They are deleted when the item is done or not planned, and you can delete one yourself.
+
+### Fixed
+
+* **Barcodes stay with USDA when it is slow.** One failed answer is tried again before Open Food Facts is used.
+* If the iPhone app is newer than your server and the server still asks Open Food Facts first, the app now says so.
+* The recipe editor shows the recipe's photo again. The browser had refused to show it.
+
 ## 0.34.0 — 2026-12-25
 
 Meal prep can scan a food or use your pantry. The pantry can weigh what you took, check what is left, and follow what you log.

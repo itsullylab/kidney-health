@@ -2278,7 +2278,7 @@ Body `BarcodeLookup = {"code": "049000028911", "format": "ean_13" | "ean_8" | "u
 "unknown" (default), "refresh": false}` (unknown fields refused; `code` 1–64 characters, spaces and
 hyphens ignored). Order: normalise → classify → the person's own custom food with that GTIN → a shared
 food the person already has (linked) → per-person limit (60/hour, `429`) → **USDA FoodData Central Branded** (if a USDA key
-is usable for the person and `food.usda_branded_barcode`; 5 s a request, and 2 minutes without asking after a failure) → **Open
+is usable for the person and `food.usda_branded_barcode`; 8 s a request, a failed lookup is tried once more, then 30 seconds without asking) → **Open
 Food Facts, the backup** (if `food.off_enabled` **and** the person's `food.off_consent`; the shared `barcode_cache` first), only when
 USDA has no answer or no nutrition facts → store one shared read-only row (the `usda` row of the record, or `off` per GTIN) → link
 it to the person. The two are never merged: a value USDA does not list stays unknown. When USDA answers for a product stored from
@@ -6884,6 +6884,10 @@ Send feedback (design note 26) is open to everyone who is signed in. `app/feedba
   `issue_preview` (the exact title and text an issue would carry). `PATCH /api/admin/feedback/{id}` takes `status`,
   `admin_note`, `title`, `details`, `open_issue` (and the older `done`); accepting needs a title; audited as
   `feedback.changed` / `feedback.issue_opened` with field names only.
+* **Screenshots.** Step 67, `feedback_screenshots` (cascades with the item and with the person). `POST /api/feedback` takes up to three
+  as base64 JPEG (`screenshots`), at most 900,000 bytes each, 200 MB on the server; `check_jpeg` rewrites each without metadata. Items
+  carry `screenshots: [{id}]`. `GET`/`DELETE /api/feedback/{id}/screenshots/{n}` for the sender, `GET /api/admin/feedback/{id}/
+  screenshots/{n}` for admins, 404 for anyone else. Done and declined delete them. Never on the roadmap, in the CSV or on GitHub.
 * **GitHub issues.** Off unless `GITHUB_ISSUES_TOKEN[_FILE]` and `GITHUB_ISSUES_REPO` are set. `POST
   /repos/{repo}/issues` on `api.github.com` through `egress.CheckedTransport` (private addresses refused, no redirects, 64 KiB,
   20 s). Body: the title, the text from `issue_text()`, "Problem/Idea sent from the app, version …", label `from-app`. The

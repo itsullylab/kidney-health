@@ -175,6 +175,7 @@ const about = { json: { account: 'acct-1', api_version: 1, features: { sync: fal
   ok(() => assert.equal(local.food.id, got.food.id), 'next time the phone has it');
   ok(() => assert.equal(gateway('/push/v1/api/foods/barcode').length, 4), 'an Open Food Facts food is asked about again: USDA may have it');
   ok(() => assert.match(local.warning, /^From Open Food Facts, a public database anyone can edit\. It is less accurate than USDA\./), 'with the warning');
+  ok(() => assert.match(local.warning, /Your server runs an older version/), 'an answer with no warning is an older server\'s, which asks Open Food Facts first');
 
   // Paired, and the server cannot be asked (offline, or 429 while its address is blocked): the person is told and nothing else is
   // asked, whatever this phone's own switches say. Open Food Facts only when they choose it.
@@ -393,6 +394,19 @@ const about = { json: { account: 'acct-1', api_version: 1, features: { sync: fal
   const label = await api.request('POST', '/api/vision/label', photo);
   ok(() => assert.equal(label.label.name, 'Crackers'), 'a label photo read by the server\'s AI');
   ok(() => assert.equal(gateway('/push/v1/api/vision/label')[0].jpeg, '/9j/4AECAw=='), 'sent as the JPEG, in base64');
+}
+
+// 7. Screenshots with a report: the picture goes to the server with the text, and is read and deleted there.
+{
+  const gw = { 'GET /push/v1/about': about, 'POST /push/v1/api/feedback': { id: 3, screenshots: [{ id: 4 }] },
+    'GET /push/v1/api/feedback/3/screenshots/4': { jpeg: '/9j/' }, 'DELETE /push/v1/api/feedback/3/screenshots/4': { id: 3, screenshots: [] } };
+  const { api, gateway } = await page({ gw });
+  await api.request('POST', '/api/feedback', { screen: 'Today', happened: 'x', screenshots: ['/9j/'] });
+  ok(() => assert.deepEqual(JSON.parse(gateway('/push/v1/api/feedback')[0].body).screenshots, ['/9j/']), 'sent with the text');
+  const shot = await api.request('GET', '/api/feedback/3/screenshots/4');
+  ok(() => assert.equal(shot.jpeg, '/9j/'), 'read from the server');
+  const left = await api.request('DELETE', '/api/feedback/3/screenshots/4');
+  ok(() => assert.deepEqual(plain(left.screenshots), []), 'deleted on the server');
 }
 
 console.log(`server services: ${checks} checks passed`);
