@@ -25,6 +25,7 @@
   let searchRequest = 0;
 
   async function initAdd() {
+    if (KH.sharedMeals) KH.sharedMeals.load().catch((e) => console.warn('Shared meals:', e)); // js/views/shared_meals.js
     if (KH.guidance) KH.guidance.add(); // reads state.addMealHint before a sheet consumes it
     if (!addInitialized) {
       addInitialized = true;
@@ -348,7 +349,10 @@
   // "Correct the numbers" on the entry sheet. Adding: the sheet goes on with the corrected food. Changing an entry: that entry gets
   // the new numbers too; other days keep theirs.
   const fixBtn = $('#entry-fix');
-  function drawFix() { if (fixBtn) fixBtn.hidden = !canFix(sheet.food) || !!(sheet.entry && sheet.entry.pending); }
+  function drawFix() {
+    if (fixBtn) fixBtn.hidden = !canFix(sheet.food) || !!(sheet.entry && sheet.entry.pending);
+    if (KH.offSend) KH.offSend.draw(sheet.food); // js/views/off_send.js
+  }
   if (fixBtn) fixBtn.addEventListener('click', () => {
     const { food, entry, mode } = sheet;
     if (!food || sheet.busy) return;

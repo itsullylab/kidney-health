@@ -24,7 +24,7 @@ public enum ServerAPI {
 
         /// The path segments that stand for one row's id: 1 to 18 digits and nothing else.
         public static let idSegments: Set<Substring> = ["{food_id}", "{note_id}", "{reply_id}", "{suggestion_id}", "{item_id}", "{feedback_id}", "{screenshot_id}",
-                                                         "{batch_id}", "{prep_id}", "{cook_id}", "{row_id}"]
+                                                         "{batch_id}", "{prep_id}", "{cook_id}", "{row_id}", "{offer_id}"]
 
         /// The path segments that stand for a recipe's id in the person's recipe app: 1 to 100 letters, digits, `-` and `_`
         /// (a Mealie recipe is named by its slug).
@@ -68,6 +68,10 @@ public enum ServerAPI {
         Route("GET", "/push/v1/api/foods/usda/search", query: ["q"]),
         Route("POST", "/push/v1/api/foods/usda/import"),
         Route("POST", "/push/v1/api/foods/barcode"),
+        // A food's label sent to Open Food Facts with the server's account (note 60)
+        Route("GET", "/push/v1/api/foods/off/send"),
+        Route("POST", "/push/v1/api/foods/off/preview"),
+        Route("POST", "/push/v1/api/foods/off/send"),
         // Withings and Whoop on the server (owner, 2026-11-26): the person's status, Sync now and Disconnect for each company by
         // name, and the Whoop days and the active-day setting. Connecting is done on the server's own page, in a browser sheet the
         // app opens (Phone/DeviceLinks.swift): never through here.
@@ -157,6 +161,12 @@ public enum ServerAPI {
         Route("DELETE", "/push/v1/api/household/plan/{row_id}"),
         Route("POST", "/push/v1/api/household/plan/cooked"),
         Route("POST", "/push/v1/api/household/plan/{row_id}/eat"),
+        // Someone else is eating this too (note 61): a logged meal offered to people in the household, and the person's own answer
+        Route("GET", "/push/v1/api/household/meal-offers"),
+        Route("POST", "/push/v1/api/household/meal-offers"),
+        Route("GET", "/push/v1/api/household/meal-offers/{offer_id}/fit", query: ["portion"]),
+        Route("POST", "/push/v1/api/household/meal-offers/{offer_id}/add"),
+        Route("POST", "/push/v1/api/household/meal-offers/{offer_id}/decline"),
         // Report a problem or suggest something (note 51): what the person typed, their own list and the roadmap.
         Route("GET", "/push/v1/api/feedback"),
         Route("POST", "/push/v1/api/feedback"),

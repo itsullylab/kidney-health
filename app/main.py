@@ -26,6 +26,8 @@ from . import batches  # schema step 42: /api/batches (design note 43, Cook a ba
 from . import cooks  # schema step 61: /api/cooks (design note 57, Cook together)
 from . import preps  # schema step 60: /api/preps (design note 56, Meal prep)
 from . import household  # schema step 43: /api/household, a shared pantry and batches (design note 44 §2.1)
+from . import off_send  # /api/foods/off, a label sent to Open Food Facts by hand (design note 62)
+from . import meal_offers  # schema step 68: /api/household/meal-offers, someone else is eating this too (design note 61)
 from . import household_plan  # schema step 44: /api/household/plan, the household's meal plan (design note 44)
 from . import homes  # schema step 48: /api/household/homes and /days, a pantry in each home (design note 47)
 from . import menu  # schema step 62: whose recipes are on the household's menu (design note 44 §7)
@@ -76,7 +78,7 @@ from .settings_store import SettingsStore, default_store
 
 logger = logging.getLogger(brand.LOGGER_NAME)
 
-APP_VERSION = "0.35.0"
+APP_VERSION = "0.37.0"
 STATIC_DIR = DEFAULT_STATIC_DIR
 
 
@@ -216,6 +218,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     security.install(app, settings, path_policies=handbook.csp_policies(learn))  # /learn's own CSP
 
     app.include_router(profile.router)
+    app.include_router(off_send.router)  # before foods: /api/foods/off/...
     app.include_router(foods.router)
     app.include_router(log_router.router)
     app.include_router(meals.router)
@@ -226,6 +229,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(preps.router)
     app.include_router(cooks.router)
     app.include_router(household_plan.router)
+    app.include_router(meal_offers.router)
     app.include_router(menu.router)
     app.include_router(kitchen.tokens_router)
     app.include_router(kitchen.router)

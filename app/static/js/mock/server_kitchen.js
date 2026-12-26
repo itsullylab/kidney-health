@@ -124,6 +124,40 @@
     });
   }
 
+  // Someone else is eating this too (design note 61; js/views/shared_meals.js). The server keeps the offers. The entries go by their
+  // client_id, because this phone's entries have their own ids.
+  const SHARED = '/api/household/meal-offers';
+  const shared = async (method, path, body) => (await P.via(method, path, body)).json;
+  const need = async () => { if (!(await P.has('sharedMeals'))) fail(404, 'You are not in a household.'); };
+  M.route('GET', SHARED, async () => ((await P.has('sharedMeals')) ? shared('GET', SHARED) : { people: [], offers: [], sent: [] }));
+  M.route('POST', SHARED, async function ({ body }) {
+    await need();
+    const { entries, ...rest } = body;
+    const client_ids = entries.map((id) => (this._entries.find((e) => e.id === id) || {}).client_id);
+    if (client_ids.some((id) => !id)) fail(404, 'A food in this meal was changed or removed. Look at the meal again.');
+    await inStep(); // the server needs the entries as they are here now
+    return shared('POST', SHARED, { ...rest, client_ids });
+  });
+  M.route('GET', `${SHARED}/{offer_id}/fit`, async ({ path, query }) => { await need(); return shared('GET', `${path}?${new URLSearchParams(query)}`); });
+  for (const answer of ['add', 'decline']) {
+    M.route('POST', `${SHARED}/{offer_id}/${answer}`, async ({ path, body }) => {
+      await need();
+      const done = await shared('POST', path, body == null ? undefined : body);
+      if (answer === 'add') await inStep(); // the entries were made on the server: Today shows them at once
+      return done;
+    });
+  }
+
+  // A food's label for Open Food Facts (design note 62; js/views/off_send.js). The account is on the server, so it does the sending.
+  const OFF_SEND = '/api/foods/off/send';
+  M.route('GET', OFF_SEND, async () => ((await P.has('offSend')) ? shared('GET', OFF_SEND) : { on: false, account: null }));
+  for (const path of ['/api/foods/off/preview', OFF_SEND]) {
+    M.route('POST', path, async ({ body }) => {
+      if (!(await P.has('offSend'))) fail(503, 'Sending foods to Open Food Facts is not set up on this server.');
+      return shared('POST', path, body);
+    });
+  }
+
   for (const r of M.routes) {
     if (!KITCHEN.test(r.pattern.source.replace(/^\^|\\/g, ''))) continue;
     const local = r.handler;
