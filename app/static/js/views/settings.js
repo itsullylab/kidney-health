@@ -31,7 +31,7 @@
   const REG = KH.settings;
 
   // Kept equal to APP_VERSION in app/main.py (tests/test_settings_ui.py).
-  const APP_VERSION = '0.56.0';
+  const APP_VERSION = '0.57.0';
 
   const A = {
     sessions: () => request('GET', '/api/me/sessions'),
@@ -355,7 +355,7 @@
 
     // Name
     const nameId = 'set-display-name';
-    const nameInput = h('input', { id: nameId, type: 'text', maxlength: 80, autocomplete: 'nickname', 'aria-describedby': `${nameId}-hint` });
+    const nameInput = h('input', { id: nameId, type: 'text', maxlength: 80, autocomplete: 'name', 'aria-describedby': `${nameId}-hint` });
     nameInput.value = me.display_name || '';
     const nameMsg = statusMsg('set-name-msg');
     const nameForm = h('form', { class: 'settings-form', novalidate: true },
@@ -3162,6 +3162,11 @@
       const server = h('button', { class: 'chip nav-chip', type: 'button', id: 'settings-nav-server' }, 'Your server');
       server.addEventListener('click', () => phone.postMessage('settings'));
       nav.append(h('li', {}, server), h('li', {}, keys), h('li', {}, health));
+      if (serverAdmin()) {
+        const admin = h('button', { class: 'chip nav-chip', type: 'button', id: 'settings-nav-admin' }, 'Server administration');
+        admin.addEventListener('click', openAdmin);
+        nav.firstChild.after(h('li', {}, admin)); // next to Your server
+      }
     }
     // Household comes first, where a phone shows it without a swipe (owner, 2026-12-26: "i dont see how you can join a household").
     const jump = (sec) => {
@@ -3188,9 +3193,18 @@
     }
   }
   // The header shield and Settings → Admin open Server administration; both only for admins (a role can change).
+  // In the iPhone app they show when the paired server says this person is its admin, and open the server's own page, which asks for
+  // its own sign-in: the app's token can never do an admin's work (app/app_gateway.py).
+  const PAIRED = (KH.flags && KH.flags.DEVICE && KH.mock && KH.mock.serverAdmin) || null;
+  function serverAdmin() { return !!(PAIRED && PAIRED.is()); }
+  function openAdmin() {
+    if (PAIRED) PAIRED.open().catch(toastError);
+    else router.show('admin');
+  }
+  if (PAIRED) PAIRED.subscribe(() => { if (!state.me) return; syncAdminEntry(); if (state.view === 'settings') renderNav(); });
   function syncAdminEntry() {
     const shield = $('#admin-open');
-    if (shield) shield.hidden = !isAdmin();
+    if (shield) shield.hidden = !(isAdmin() || serverAdmin());
     $('#set-admin-link').hidden = !isAdmin();
   }
   // Server administration: chips that jump to each part, like Settings' section chips.
@@ -3271,8 +3285,8 @@
     load().catch(toastError);
     setTimeout(() => { const t = $('#settings-title'); if (t && state.view === 'settings') t.focus({ preventScroll: true }); }, 0);
   });
-  $('#admin-open').addEventListener('click', () => router.show('admin'));
-  $('#set-admin-open').addEventListener('click', () => router.show('admin'));
+  $('#admin-open').addEventListener('click', openAdmin);
+  $('#set-admin-open').addEventListener('click', openAdmin);
   router.register('admin', () => {
     loadAdmin().catch(toastError);
     setTimeout(() => { const t = $('#admin-title'); if (t && state.view === 'admin') t.focus({ preventScroll: true }); }, 0);
@@ -3288,5 +3302,5 @@
       if (head) { head.setAttribute('tabindex', '-1'); head.focus({ preventScroll: true }); }
     }, 50);
   }
-  KH.views.settings = { profileLines, load, loadAdmin, onSignedIn, keyWidget, openSection, APP_VERSION };
+  KH.views.settings = { profileLines, load, loadAdmin, syncAdminEntry, onSignedIn, keyWidget, openSection, APP_VERSION };
 })();
