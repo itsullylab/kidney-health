@@ -5,6 +5,20 @@ follows [semantic versioning](https://semver.org/) from 0.3.0 on; until then min
 the API. Security fixes are released as patch versions of the newest minor version
 ([SECURITY.md](SECURITY.md#supported-versions)).
 
+## 0.52.0 — 2026-12-27
+
+Log food with Siri, without touching the phone.
+
+### Upgrading from 0.51 (read this first)
+
+There is no schema step. Change the image tag to `:0.52` and start it.
+
+### Added
+
+* **Siri, hands free, in the iPhone app.** Log food, water, weight and blood pressure, add to the shopping list, ask what is left today, and
+  undo, without opening the app. Say "Hey Siri, log food in Kidney Health". Siri says back what it saved and asks when it is not sure.
+  **Settings → Siri** lists the phrases. Logging works while the phone is locked; hearing your log needs it unlocked.
+
 ## 0.51.0 — 2026-12-26
 
 Recipes with a food the app does not know, and problem reports that are easier to send.
