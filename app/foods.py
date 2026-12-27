@@ -541,17 +541,20 @@ def _like(term: str) -> str:
 _TOKEN_RE = re.compile(r"[^a-z0-9]+")
 
 
-def search_rank(name: str, brand: str | None, query: str, words: list[str]) -> int:
+def search_rank(name: str, brand: str | None, query: str, words: list[str], cooking: bool = False) -> int:
     """0 = the food itself: the name, or its part before the first comma, is the query ("Egg, hard-boiled" for "egg" or
     "eggs"), 1 = name starts with the whole query ("Egg noodles"), 2 = a word in the name starts with the first query word,
     3 = brand starts with the query, 4 = plain substring match. Food names put the food first and its details after commas,
     so "egg" finds eggs before egg noodles (owner, 2026-12-07: "2 eggs" listed egg noodles, egg roll and egg substitute
-    first). The same rule is KH.mock.searchRank (js/mock/foods.js), pinned by tests/data/search_rank_vectors.json."""
+    first). A food only cooked with (``cooking``) comes after all of those unless it is the food itself, so "spaghetti" finds
+    the sauce before raw spaghetti squash, and "flour" still finds flour. The same rule is KH.mock.searchRank (js/mock/foods.js), pinned by tests/data/search_rank_vectors.json."""
     n = name.lower()
-    head = " ".join(n.split(",", 1)[0].split())
+    head = " ".join(re.split(r"[,(]", n, maxsplit=1)[0].split())
     queries = search_forms(query) if query else []
-    if head in queries:
+    if head and set(search_forms(head)) & set(queries):
         return 0
+    if cooking:
+        return 5 + search_rank(name, brand, query, words)
     if any(n.startswith(q) for q in queries) or not query:
         return 1
     firsts = search_forms(words[0]) if words else []
@@ -608,7 +611,8 @@ def search_foods(
     source: str | None = None,
     limit: int = 25,
 ) -> list[dict[str, Any]]:
-    """Visible foods matching ``q``; "recently logged first" uses only ``user_id``'s own log."""
+    """Visible foods matching ``q``; "recently logged first" uses only ``user_id``'s own log.
+    A food that only goes into other food (raw beef, dry lentils) comes after the ones a person eats as they are."""
     query, words = search_terms(q)
     where = ["f.hidden = 0", access_clause("f"), _NOT_CORRECTED]
     params: list[Any] = [*access_params(user_id), user_id, user_id]
@@ -632,15 +636,15 @@ def search_foods(
         LEFT JOIN (SELECT food_id, MAX(created_at) AS last_logged FROM log_entries WHERE user_id = ? GROUP BY food_id) l
                ON l.food_id = f.id
         WHERE {' AND '.join(where)}
-        ORDER BY (l.last_logged IS NULL), l.last_logged DESC, f.name COLLATE NOCASE, f.id
+        ORDER BY (l.last_logged IS NULL), l.last_logged DESC, (f.flags_json LIKE '%"ingredient"%'), f.name COLLATE NOCASE, f.id
     """
     params = [int(user_id), *params]
     if not words:
         rows = conn.execute(sql + " LIMIT ?", [*params, int(limit)]).fetchall()
     else:
         rows = conn.execute(sql, params).fetchall()
-        # Stable sort: rank first, then the SQL order (recently logged, then name).
-        rows.sort(key=lambda r: search_rank(r["name"], r["brand"], query, words))
+        # Stable sort: rank first, then the SQL order (recently logged, not an ingredient, then name).
+        rows.sort(key=lambda r: search_rank(r["name"], r["brand"], query, words, '"ingredient"' in r["flags_json"]))
         rows = rows[: int(limit)]
     return [row_to_food(r) for r in rows]
 

@@ -60,11 +60,14 @@
     if (word.length > 3 && word.endsWith('s') && !word.endsWith('ss')) forms.push(word.slice(0, -1));
     return [...new Set(forms)];
   }
-  function searchRank(name, brand, query, words) {
+  // Only ever added to other food (raw beef, dry lentils): after the foods a person eats as they are.
+  const isIngredient = (f) => ((f.flags || []).includes('ingredient') ? 1 : 0);
+  function searchRank(name, brand, query, words, cooking = 0) {
     const n = name.toLowerCase();
-    const head = n.split(',')[0].split(/\s+/).filter(Boolean).join(' ');
+    const head = n.split(/[,(]/)[0].split(/\s+/).filter(Boolean).join(' ');
     const queries = query ? searchForms(query) : [];
-    if (queries.includes(head)) return 0;
+    if (head && searchForms(head).some((x) => queries.includes(x))) return 0;
+    if (cooking) return 5 + searchRank(name, brand, query, words);
     if (!query || queries.some((q) => n.startsWith(q))) return 1;
     const firsts = words.length ? searchForms(words[0]) : [];
     if (firsts.length && n.split(/[^a-z0-9]+/).some((tok) => tok && firsts.some((f) => tok.startsWith(f)))) return 2;
@@ -222,9 +225,9 @@
         const la = last.get(a.id), lb = last.get(b.id);
         if ((la == null) !== (lb == null)) return la == null ? 1 : -1;
         if (la != null && la !== lb) return la > lb ? -1 : 1;
-        return nocaseCompare(a.name, b.name) || a.id - b.id;
+        return isIngredient(a) - isIngredient(b) || nocaseCompare(a.name, b.name) || a.id - b.id;
       });
-      if (words.length) rows.sort((a, b) => searchRank(a.name, a.brand, query, words) - searchRank(b.name, b.brand, query, words));
+      if (words.length) rows.sort((a, b) => searchRank(a.name, a.brand, query, words, isIngredient(a)) - searchRank(b.name, b.brand, query, words, isIngredient(b)));
       return rows.slice(0, limit).map((f) => this._foodView(f));
     },
     _foodBody(body) {
@@ -414,5 +417,5 @@
     return fail(404, 'Not Found');
   });
 
-  Object.assign(M, { parseBuiltinItem, searchRank, searchForms, searchTerms, fallbackFoods, checkGtin });
+  Object.assign(M, { parseBuiltinItem, searchRank, isIngredient, searchForms, searchTerms, fallbackFoods, checkGtin });
 })();

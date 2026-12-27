@@ -30,7 +30,8 @@ def _warnings(f: dict) -> list[dict]:
 
 
 def test_shape_categories_flags_and_count(foods):
-    assert len(foods) == 395
+    cooking = {name for name, f in foods.items() if "ingredient" in f["flags"]} - INGREDIENTS
+    assert (len(foods), len(cooking)) == (827, 432)  # the 432 are for reading recipes (scripts/recipe_ingredients.py)
     for f in foods.values():
         assert f["category"] in CATEGORIES, f["name"]
         assert set(f["flags"]) <= set(FLAGS), f["name"]
@@ -110,9 +111,14 @@ INGREDIENTS = {
 
 
 def test_ingredients_are_flagged_so_meal_guidance_never_suggests_them_alone(foods):
-    """Note 06 F9/§4.11: flour, salt, oils, butter … are only ever added to other food."""
+    """Note 06 F9/§4.11: flour, salt, oils, butter … are only ever added to other food. The foods added for reading recipes
+    are cooked into something too (raw meat, dry pasta, spices), so every one of them has the flag."""
+    from scripts.recipe_ingredients import RECIPE_FOODS
+
     flagged = {name for name, f in foods.items() if "ingredient" in f["flags"]}
-    assert flagged == INGREDIENTS
+    new = {r["fdc_id"] for r in RECIPE_FOODS if r["new"]}
+    # Mirin is in no USDA list, so it is typed in with the hand-made foods (scripts/curated_foods.py)
+    assert flagged - INGREDIENTS == {name for name, f in foods.items() if f["fdc_id"] in new} | {"Mirin"} and flagged >= INGREDIENTS
 
 
 def test_role_overrides_are_valid_and_rare(foods):

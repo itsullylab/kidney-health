@@ -1,7 +1,7 @@
 # Import a recipe: from a web page or pasted ingredients
 
 **Plan → Saved meals → Import a recipe** turns a recipe into a saved recipe the app can count and fit to a person's targets. It
-reads the ingredient list, matches each line to a food from the app's own list, and the person checks every match before saving.
+reads the ingredient list, chooses a food and a weight for each line, and asks the person only about the lines it is not sure of.
 
 This page is for the person who runs the server and for people who change the code. The contract is in
 [`ARCHITECTURE.md`](../ARCHITECTURE.md) ("Recipe import") and the design is in
@@ -15,12 +15,16 @@ handbook: **Planning, menus and shopping → Import a recipe**. Recipes themselv
    the server. Or, when the server owner turned it on, **paste the link of a recipe page**. With a search service set up, type
    what you want to cook under **Find a recipe on the web** and tap a result. **Make it** has the same search under **Find on the
    web**, and Ask can search too.
-2. The app shows every ingredient line with the food it chose, the amount in servings, and a **Checked** box. The person can pick
-   another of the suggestions, **find another food**, or **leave the line out**. **Save** stays off until every line is
-   checked. The amount can be typed in servings, grams or ounces. **Add an ingredient** adds a line the page left out.
+2. The app chooses a food and a weight for every ingredient line. A line it is sure of is one row with a **Change** button.
+   "Salt to taste" is left out, and the row says so. Only the lines it is not sure of are open, each with the reason. There the
+   person picks another suggestion, **finds another food**, types the amount in servings, grams or ounces, **leaves the line
+   out**, or ticks **Checked**. **Save** stays off while a line is open. **Add an ingredient** adds a line the page left out.
 
    The search looks in the person's own list first, then at USDA when the server can. If neither has it, **Add as a new food**
    opens the food form, and the new food goes straight into the line. So no ingredient is ever a dead end.
+
+   **AI can fill in the open lines.** With an AI for **Recipes**, the person taps **Let AI fill in …** and picks Local or Cloud. After
+   they agree once, it runs by itself for the next recipe. See [below](#ai-for-the-lines-still-open).
 3. Under the lines: one serving's potassium, phosphorus, sodium, protein, carbohydrate and the rest, the kidney warnings for one
    serving, and always this sentence: "These numbers are estimates. Recipe sites rarely list potassium or phosphorus, so the app
    works them out from its own food list. Cooking, soaking and draining change what ends up on the plate, and the app does not
@@ -40,17 +44,31 @@ What the app does with a line:
 * It reads the amount and unit ("1 ½ cups", "2 (15-ounce) cans", "a pinch of"), the food words, and keeps what comes after a comma
   as a note ("3 cloves garlic, minced").
   Words in front of the food stay with it: "boneless, skinless chicken breasts" is chicken breast.
-* It searches the person's own foods and the built-in list with the food words, then fewer words, and offers up to three foods.
-  Describing words such as "whole" or "reduced" are never searched alone. Stock also finds broth, and scallions find green
-  onions. Fried and fast-food forms come last, unless the line asks for one.
-* It works out the servings only when the food's serving allows it: a weight through the food's gram weight, a volume through a
-  volume serving ("1/2 cup") or USDA's weight for a cup of that food (SR Legacy household portions), a count through a count serving ("1 large"). Otherwise the box is empty and the person types the
-  number. **Never a guess, never 0.**
-* A recipe's rice, pasta, other grains and lentils are dry, and the list has them cooked. Unless the line says cooked, the app gives
-  no amount and asks for the cooked one.
+* It looks the food up in a table of more than 600 cooking foods, by the words recipes use for them (`data/recipe_foods.json`). The
+  weights of a cup, a clove, a can or "1 medium" are USDA's (SR Legacy, Foundation Foods and the survey foods). A raw or dry food in the recipe is the raw or dry food in
+  the list, so a pound of chicken and a cup of dry orzo need no working out.
+* It is **sure** only when every word that names a food was understood. "1 cup dragon sauce" and "1 rotisserie chicken" are asked
+  about.
+* When USDA does not list a food but has one much like it, the closest one is counted, and the row says **closest food in the list**.
+* A weight with bones in it ("2 lb bone-in thighs") is counted without them, using USDA's share of bone.
+* "1 tsp each salt, paprika and cumin" becomes a line for each.
+* The person's own food comes first when its name is what the line says, such as their brand of whole wheat orzo.
+* A food that is not in the table is searched for in the person's own foods and the built-in list, and always asked about.
+* When USDA has no weight for a measure, the box is empty and the person types the amount. **Never a guess, never 0.**
+* Broth and other liquids count toward fluid, and foods that usually have phosphate additives are marked, as in the rest of the list.
 * A food that does not list a nutrient makes the total "at least" (or "not listed"), as everywhere in the app.
 * The page's own nutrition panel is never used: it usually leaves out potassium and phosphorus.
 * A food marked as a low treatment stays one in the recipe, as in any saved meal. Nothing here warns against treating a low.
+
+## AI for the lines still open
+
+* It needs an AI for **Recipes** ([`ai.md`](ai.md)). The local AI is asked first. The cloud AI is the backup, only where the owner and
+  the person allow it.
+* **Only the open lines are sent**, with how many servings the recipe makes. Not the recipe's name, its link or anything about the person.
+* The AI answers with the name of a food and a weight. The app looks the food up in its own list, so **the numbers are never the AI's**.
+* A weight the recipe gives is kept, whatever the AI says.
+* A line filled in this way is marked **AI**, and **Change** opens it. A food the app's list does not have stays open for the person.
+* In the iPhone app this runs on the paired server.
 
 ## Turn on web pages (server owner)
 
@@ -109,10 +127,13 @@ cannot, leave it off: pasting works with no network.
 
 ## For people who change the code
 
+* The table: `scripts/recipe_ingredients.py` lists the foods and words, and `scripts/build_food_db.py` writes the table, its
+  JavaScript copy and the foods. `app/recipe_import/kitchen.py` reads a line with it. Its twin is `js/engine/recipe_kitchen.js`,
+  pinned by `tests/data/recipe_kitchen_vectors.json`.
 * Server: `app/recipe_import/parse.py` (pure: JSON-LD, the ingredient-line parser, search words, amounts),
   `app/recipe_import/fetch.py` (the page), `app/recipe_import/api.py` (the routes and the draft).
 * The demo cannot fetch: any link answers with a built-in sample page (`js/mock/lists.js`). The parser has a JavaScript twin,
   `js/engine/recipe_import.js`, pinned by `tests/data/lists_recipes_vectors.json` (`tests/data/gen_lists_recipes_vectors.py`;
   `node tests/js/run_vectors.mjs`).
 * Screens: `js/views/recipe_import.js`. Tests: `tests/test_recipe_import.py` (a fake site behind the real transport,
-  `tests/lists_support.py`), `tests/test_lists_recipes_ui.py`, and the Chromium walk `tools/e2e/lists_recipes.py`.
+  `tests/lists_support.py`), `tests/test_lists_recipes_ui.py`, `tests/test_recipe_lines_ai.py`, and the Chromium walks `tools/e2e/lists_recipes.py` and `tools/e2e/recipe_ai.py`.
