@@ -5,6 +5,22 @@ follows [semantic versioning](https://semver.org/) from 0.3.0 on; until then min
 the API. Security fixes are released as patch versions of the newest minor version
 ([SECURITY.md](SECURITY.md#supported-versions)).
 
+## 0.55.0 — 2026-12-27
+
+Importing a recipe works again when a page holds something odd.
+
+### Upgrading from 0.54 (read this first)
+
+There is no schema step. Change the image tag to `:0.55` and start it.
+
+### Fixed
+
+* **A window no longer closes when you select text and let go of the mouse outside it.** This lost a recipe you were typing. Only a
+  click that starts and ends outside the window closes it.
+* **Importing a recipe no longer stops with "Internal Server Error".** Half an emoji in a recipe, or a page service that sent a damaged
+  answer, stopped the whole import. Now one odd line stays open for you to fill in, and the rest is read. When a page cannot be read,
+  the app says so and offers another way. The server's log has the reason.
+
 ## 0.54.0 — 2026-12-27
 
 Recipes from a link or pasted ingredients need far less fixing by hand.
