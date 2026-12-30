@@ -5,6 +5,22 @@ follows [semantic versioning](https://semver.org/) from 0.3.0 on; until then min
 the API. Security fixes are released as patch versions of the newest minor version
 ([SECURITY.md](SECURITY.md#supported-versions)).
 
+## 0.66.0 — 2026-12-30
+
+Targets you change on another device show right away on every iPhone.
+
+### Upgrading from 0.64 (read this first)
+
+There is no schema step. Change the image tag to `:0.66` and start it.
+
+### Fixed
+
+* On an iPhone whose clock runs ahead, targets you changed on another device could stay hidden for a while. Now they show right away.
+
+### Security
+
+* Newer base images.
+
 ## 0.64.0 — 2026-12-27
 
 Only your iPhone's location says where you are, and you can look into any location's pantry.
