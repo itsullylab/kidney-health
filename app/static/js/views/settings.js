@@ -31,7 +31,7 @@
   const REG = KH.settings;
 
   // Kept equal to APP_VERSION in app/main.py (tests/test_settings_ui.py).
-  const APP_VERSION = '0.68.0';
+  const APP_VERSION = '0.69.0';
 
   const A = {
     sessions: () => request('GET', '/api/me/sessions'),
@@ -1984,7 +1984,7 @@
   }
   // The same log on the person's own devices through iCloud (design note 58; js/mock/icloud_sync.js). Shown only where the app can
   // use iCloud, and while no server is paired, since a server keeps the devices in step itself.
-  const ICLOUD_GOES = 'Your food log, your own foods, your saved meals and recipes, the notes in your Journal, and your settings go to your iCloud, '
+  const ICLOUD_GOES = 'Your food log, your own foods, your saved meals and recipes, your pantry with its photos, shopping lists and meal prep, the notes in your Journal, and your settings go to your iCloud, '
     + 'encrypted, and to your other devices where you turn this on.';
   const ICLOUD_STAYS = `Weight, blood pressure, ${KH.brand && KH.brand.edition === 'general' ? '' : 'lab results, '}symptoms, mood, energy, sleep, your profile and goals, No grapefruit, and food marked as treating a low stay on this iPhone. `
     + 'Apple does not let apps keep health information in iCloud. Keys and passwords stay here too.';
@@ -2011,7 +2011,7 @@
         action('Turn off', 'secondary', async () => { await I.turnOff(); toast('iCloud sync is off on this iPhone. Your log stays here.', 'ok'); }, { id: 'set-icloud-off' }),
         action('Delete the iCloud copy', 'danger', async (btn) => {
           KH.confirm.inline(foot, btn, {
-            message: 'Delete the copy of your log in iCloud and turn iCloud sync off? Each of your devices keeps the log it has.',
+            message: 'Delete everything this app keeps in iCloud and turn iCloud sync off? Each of your devices keeps what it has.',
             confirmText: 'Delete the copy',
             onConfirm: async () => { const r = await I.erase(); toast(r.message || 'The copy in iCloud was deleted.', r.ok ? 'ok' : 'error'); return true; },
           });

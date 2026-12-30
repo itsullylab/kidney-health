@@ -5,6 +5,31 @@ follows [semantic versioning](https://semver.org/) from 0.3.0 on; until then min
 the API. Security fixes are released as patch versions of the newest minor version
 ([SECURITY.md](SECURITY.md#supported-versions)).
 
+## 0.69.0 — 2026-12-30
+
+The iPhone app keeps your pantry, shopping lists and meal prep the same on all your devices.
+
+### Upgrading from 0.68 (read this first)
+
+The database gets one new, empty table (schema step 78). Back up first, then change the image tag to `:0.69` and start it. The table is made at
+the first start. Going back to 0.68 works.
+
+### Added
+
+* **iCloud sync for the kitchen.** With iCloud sync on, your pantry and its prices, shopping lists, batches, meal prep and pots are the same
+  on your own iPhones and iPads, with no server. Two changes made at the same time are put together. Food taken on both devices comes
+  off once each. Photos of pantry items go too. Update the app on every device.
+* **The server's shopping lists in the iPhone app.** Connected to a server, the app now shows the same shopping lists as the web app, your
+  household's included. With no signal you can still open them, tick and add; it is sent later. Needs this version on the server.
+
+### Fixed
+
+* Connected to a server, recipes in the iPhone app now look in the server's pantry. They looked in an empty one on the phone, and **Cooked
+  it** could be refused.
+* The same pantry sent to a server from two iPhones is added once.
+* Connected to a server but with no signal, Pantry and Prep say that the server cannot be reached. They said the pantry was empty.
+* Kitchen screens show what a sync brought without closing and opening them.
+
 ## 0.68.0 — 2026-12-30
 
 Recipes from a link need less fixing by hand.

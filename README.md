@@ -70,7 +70,7 @@ tells you to hold back on treating a low blood sugar.
 * **Household** shares a pantry and shopping lists with the people you live with. **Care team** lets someone you invite see your
   log or plan your meals, and you choose what they may do.
 * **iPhone and iPad app.** It works with your server or with no server at all. iCloud sync keeps
-  your food log and settings the same on your own devices. It is in testing through TestFlight
+  your food log, pantry, shopping lists, meal prep and settings the same on your own devices. It is in testing through TestFlight
   ([ios/README.md](ios/README.md)).
 * **Works offline.** Food you log without a connection is sent when you're back online.
 * **Your data is yours.** Export everything as a zip file, move it to another server, or delete your account.
@@ -107,7 +107,7 @@ fill in **Profile**, press **Suggest targets**, check them with your care team, 
 invite the rest of the household from **Server administration** (the shield icon).
 
 Put HTTPS in front of the app ([docs/https.md](docs/https.md)) so phones can install it and use the
-camera. You can check that a release image is genuine with `scripts/verify-image.sh 0.68.0`
+camera. You can check that a release image is genuine with `scripts/verify-image.sh 0.69.0`
 ([SECURITY.md](SECURITY.md#verifying-the-image-before-you-run-it)). The full guide, with backups,
 upgrades and troubleshooting, is [docs/deployment.md](docs/deployment.md).
 
@@ -138,8 +138,8 @@ running a local AI model next to the app. See [docs/deployment.md](docs/deployme
 
 ### Upgrading
 
-1. Back up first: `podman exec kidney-health python -m app.admin backup /data/before-0.68.0.db`
-2. Change the image tag to `:0.68` and start it. The database updates itself.
+1. Back up first: `podman exec kidney-health python -m app.admin backup /data/before-0.69.0.db`
+2. Change the image tag to `:0.69` and start it. The database updates itself.
 
 This works from any version since 0.3, in one step. Nothing new is turned on for you. Read the
 "Upgrading from" notes in [CHANGELOG.md](CHANGELOG.md) for the versions you skip.

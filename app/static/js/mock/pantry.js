@@ -13,7 +13,7 @@
 
   const MAX_ITEMS = 1000, MAX_GRAMS = 100000, MAX_PACKS = 999, MAX_USE = 200, NAME_MAX = 120;
   const MAX_PHOTO_BYTES = 120000; // app/pantry_photos.py
-  const FIELDS = ['name', 'food_id', 'place', 'unit', 'packs', 'pack_g', 'open_g', 'tare_g', 'best_before', 'barcode', 'home_id', 'weighed'];
+  const FIELDS = ['name', 'food_id', 'place', 'unit', 'packs', 'pack_g', 'open_g', 'tare_g', 'best_before', 'barcode', 'home_id', 'weighed', 'client_id'];
   // The demo has no household, so no locations (design note 47): a home_id is checked like the server's, then not found.
   const noHome = (body) => { if (body && body.home_id != null) fail(404, 'That location was not found.'); };
   M.noHome = noHome;
@@ -41,6 +41,7 @@
       else if (!BARCODE.test(v.trim())) c.err('barcode', "String should match pattern '^\\d{8,14}$'");
       else c.out.barcode = v.trim();
     }
+    M.checkClientId(c, 'client_id');
     if (c.has('weighed') && typeof c.body.weighed !== 'boolean') c.err('weighed', 'Input should be a valid boolean');
     for (const k of Object.keys(c.body)) if (!FIELDS.includes(k)) c.err(k, 'Extra inputs are not permitted');
     const b = c.done();
@@ -75,6 +76,7 @@
       const now = this._stamp();
       const it = { id: st.nextId++, user_id: this._currentUser().id, ...fields, link_app: link.app || null, link_id: link.id || null,
         created_at: now, updated_at: now };
+      if (link.client_id && !st.items.some((x) => x.client_id === link.client_id)) it.client_id = link.client_id; // two devices that clear one list make one item (icloud_kitchen.js)
       st.items.push(it);
       return it;
     },
@@ -140,9 +142,13 @@
     list() { return { items: this._pantrySorted().map((it) => this._pantryView(it)), household: null, photos_wanted: 0 }; }, // the demo has no household
     add({ body }) {
       const fields = itemBody(body);
+      const cid = body.client_id ? body.client_id.toLowerCase() : null;
+      this._phoneKnown('pantry', cid);
       if (fields.food_id != null) this._foodOr404(fields.food_id);
       noHome(body);
-      return this._pantryView(this._pantryAdd(fields));
+      const it = this._pantryAdd(fields);
+      this._phoneNote('pantry', cid, it.id);
+      return this._pantryView(it);
     },
     use({ body }) {
       const b = useBody(body);
@@ -168,6 +174,7 @@
         const it = this._pantryItem(id);
         if (fields.food_id != null) this._foodOr404(fields.food_id);
         noHome(body);
+        if (body.weighed || fields.packs !== it.packs || fields.open_g !== it.open_g) it.counted_at = this._stamp(); // the person says how much there is (icloud_kitchen.js)
         Object.assign(it, fields, { updated_at: this._stamp() }, body.weighed ? { weighed_at: this._stamp() } : {});
         return this._pantryView(it);
       }
@@ -231,7 +238,7 @@
   // name and brand (GET /api/foods). A food that cannot be found keeps the item, without its food. Grocy and Tandoor are used
   // from the phone; their address and key are set up in the web app only (`setup_here: false`), so no key moves.
   const DEVICE = !!(KH.flags && KH.flags.DEVICE === true);
-  const UNREACHABLE = 'Your server cannot be reached right now. Try again when this iPhone is online.';
+  const UNREACHABLE = 'Your server cannot be reached right now. Try again when this device is online.';
   const isDict = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
   const onServerIds = new Map(); // a food id here → the server's, learned while the page is open
   const hereIds = new Map(); // the server's food id → the one here
@@ -240,6 +247,20 @@
     if (!S) return false;
     const k = await S.check();
     return k.state === 'both' && !!k.about && k.about[what] === true;
+  }
+  // Whether the pantry or the meal prep is the server's now. When the server cannot be reached, the phone's own (empty) one is not the
+  // answer: `_kitchenAt` remembers that server, so the screen says what is wrong instead of "Your pantry is empty".
+  async function onServersKitchen(api, what) {
+    if (await serverHas(what)) {
+      const { server: host } = await M.serverApi.check();
+      if (host && api._kitchenAt !== host) { api._kitchenAt = host; if (M.onWrite) M.onWrite(api, 'PUT', '/api/device/kitchen'); }
+      return true;
+    }
+    if (!M.serverApi || !api._kitchenAt) return false;
+    const k = await M.serverApi.check();
+    if ((k.state === 'offline' || k.state === 'error') && k.server === api._kitchenAt) fail(503, UNREACHABLE);
+    if (k.state === 'not_paired') { delete api._kitchenAt; if (M.onWrite) M.onWrite(api, 'PUT', '/api/device/kitchen'); }
+    return false;
   }
   async function viaServer(method, path, body) {
     const S = M.serverApi;
@@ -269,7 +290,7 @@
     hereIds.set(same[0].id, id);
     return same[0].id;
   }
-  if (DEVICE) M.phoneServer = { has: serverHas, via: viaServer, here, onServer }; // js/mock/server_kitchen.js
+  if (DEVICE) M.phoneServer = { has: serverHas, uses: onServersKitchen, via: viaServer, here, onServer }; // js/mock/server_kitchen.js
   function shown(api, item) {
     if (!isDict(item)) return item;
     return { ...item, food_id: here(api, item.food_id, item.food_name) };
@@ -280,14 +301,23 @@
     return { ...body, food_id: await onServer(api, body.food_id) };
   }
   // The phone's own items, once: sent to the server, then removed here.
+  // Each goes with its `client_id` (app/phone_rows.py), so two devices that shared it through iCloud, or a phone whose answer was lost, do
+  // not add it twice. A server from before that cannot tell, so there an item iCloud knows is left out when the server has it by name.
   async function sendOwn(api) {
     const mine = api._pantryMine();
     if (!mine.length) return;
+    const once = await serverHas('shopping');
+    const shared = once ? null : (api._icloudSync && api._icloudSync.rows && api._icloudSync.rows.pantry) || {};
+    const have = once ? null : new Set((((await viaServer('GET', '/api/pantry')).json || {}).items || []).map((x) => `${x.name.toLowerCase()} ${x.place}`));
+    if (M.icloudKitchen) M.icloudKitchen.handedOver(api); // given to the server, not deleted
     const places = await serverHas('household') ? await KH.homePlace.mine() : null; // several locations: the one the phone is at
     for (const it of [...mine]) {
       const body = await forServer(api, { name: it.name, food_id: it.food_id, place: it.place, unit: it.unit || 'g', packs: it.packs, pack_g: it.pack_g,
-        open_g: it.open_g, tare_g: it.tare_g, best_before: it.best_before, barcode: it.barcode, ...(places ? { home_id: places.home } : {}) });
-      const made = (await viaServer('POST', '/api/pantry', body)).json;
+        open_g: it.open_g, tare_g: it.tare_g, best_before: it.best_before, barcode: it.barcode, ...(once ? { client_id: it.client_id || (it.client_id = M.newClientId()) } : {}), ...(places ? { home_id: places.home } : {}) });
+      let made = null;
+      try {
+        if (once || !shared[it.client_id] || !have.has(`${it.name.toLowerCase()} ${it.place}`)) made = (await viaServer('POST', '/api/pantry', body)).json;
+      } catch (e) { if (!e || e.status !== 409 || !e.extra || e.extra.reason !== 'already_here') throw e; }
       if (it.photo && isDict(made) && await serverHas('pantryPhotos')) await viaServer('PUT', `/api/pantry/${Number(made.id)}/photo`, { jpeg: it.photo.jpeg });
       const st = api._pantryState();
       st.items.splice(st.items.indexOf(it), 1);
@@ -366,7 +396,7 @@
   // The demo, and the iPhone app with no server: the routes here. Paired both ways with a server that has the pantry: its routes.
   const either = (name) => function (args) {
     if (!DEVICE) return local[name].call(this, args);
-    return serverHas('pantry').then((yes) => (yes ? server[name] : local[name]).call(this, args));
+    return onServersKitchen(this, 'pantry').then((yes) => (yes ? server[name] : local[name]).call(this, args));
   };
 
   route('GET', '/api/pantry', either('list'));
