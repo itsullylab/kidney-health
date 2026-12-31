@@ -30,8 +30,8 @@ Contents:
 | Fact | Value |
 |---|---|
 | Image | `ghcr.io/ksullivan86/kidney-health` (linux/amd64 + linux/arm64), based on Chainguard Python (no shell, no pip, no package manager). Pulls need no login once the GHCR package is public; if a pull asks for credentials (`401`, `denied`), the package is private: its owner sets it public under the package's *Package settings* (a repository's visibility does not carry over to its packages). |
-| Tags | `0.71` = the current 0.71.x release (**track this**); `0.71.0` = one release; `latest` = the newest release; `edge` and `sha-<short>` = every push to `main` (testing only) |
-| Verify | `scripts/verify-image.sh 0.71.0` checks the signature and attestations and prints the digest to pin ([`SECURITY.md`](../SECURITY.md)) |
+| Tags | `0.72` = the current 0.72.x release (**track this**); `0.72.0` = one release; `latest` = the newest release; `edge` and `sha-<short>` = every push to `main` (testing only) |
+| Verify | `scripts/verify-image.sh 0.72.0` checks the signature and attestations and prints the digest to pin ([`SECURITY.md`](../SECURITY.md)) |
 | Listens on | TCP **8000**, plain HTTP: put HTTPS on a reverse proxy ([`https.md`](https.md)) |
 | Runs as | UID **10001**, GID 10001 (works with any UID whose GID is 0, too); no capabilities |
 | Writes | only `/data` (`kidney.db`, its `-wal`/`-shm` files) and `/tmp`; the root filesystem can be read-only |
@@ -41,7 +41,7 @@ Contents:
 | Patient handbook | built into the image and served at **`/learn/`** (no sign-in, no internet needed); the app's **Learn** entry opens it |
 | Outbound network | none until you turn a feature on ([`network-allowlist.md`](network-allowlist.md)) |
 | Footprint | about 60–100 MB RAM; the shipped limits are 512 MiB and 128 PIDs |
-| Licence | PolyForm Noncommercial 1.0.0 (personal and noncommercial use) |
+| License | PolyForm Noncommercial 1.0.0 (personal and noncommercial use) |
 
 **Rules that follow from SQLite:** exactly one container per database (never two containers or
 two pods on the same volume), a `ReadWriteOnce` volume, and a `Recreate` rollout on Kubernetes. The
@@ -128,7 +128,7 @@ NetworkPolicy and the compose, Quadlet and `.env.example` comments name the same
 | Variable | Default | Purpose |
 |---|---|---|
 | `PUBLIC_URL` | unset | The URL people type, e.g. `https://food.home.example.net`. Its host passes the Host check, browsers' `Origin` must match it, and invite/reset links and the setup line use it. **Set it whenever you use a host name.** |
-| `ALLOWED_HOSTS` | localhost, IP literals and the `PUBLIC_URL` host | Extra host names (comma list, `*.example.org` wildcards). Any other `Host` gets `400 Unknown host` (DNS-rebinding defence) and one log line naming it. |
+| `ALLOWED_HOSTS` | localhost, IP literals and the `PUBLIC_URL` host | Extra host names (comma list, `*.example.org` wildcards). Any other `Host` gets `400 Unknown host` (DNS-rebinding defense) and one log line naming it. |
 | `TRUSTED_PROXIES` | `127.0.0.1,::1` | Addresses whose `X-Forwarded-For`/`-Proto` are believed. **Depends on your engine**: see [`security.md` §4](security.md#4-proxy-trust-trusted_proxies-per-topology). |
 | `UVICORN_ACCESS_LOG` | `false` | Writes one line per request to the container's output. Off by default, because the engine keeps that output on disk and a page load is about 120 requests. Turn it on to look into a problem. |
 | `UVICORN_LIMIT_CONCURRENCY` | `512` | Most open connections; beyond it the server answers 503. A page load asks for about 120 files at once, so keep it well above that. Before 0.12.1 the image had 64, which a reverse proxy that opens one connection per request could hit: only the header showed. |
@@ -156,11 +156,11 @@ NetworkPolicy and the compose, Quadlet and `.env.example` comments name the same
 | `AI_ENABLED` and the other `AI_*` | AI off | Optional AI features. `AI_ENABLED` is the server-wide switch (also in Server administration); the provider is env-only: `AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_VISION_MODEL`, `AI_API_KEY_FILE`, `AI_PRIVATE_HOSTS` for a server on your LAN. `AI_CLOUD_PROVIDER` with `AI_CLOUD_BASE_URL`, `AI_CLOUD_MODEL`, `AI_CLOUD_VISION_MODEL` and `AI_CLOUD_API_KEY_FILE` adds a second provider that is always the cloud AI (for a LiteLLM proxy or another server you run, `AI_CLOUD_UPSTREAM` names the company it forwards to). `AI_CHAT_ENABLED` (off by default) adds the Ask chat screen. `AI_PROVIDER_ROLE=local` marks the first provider as your local AI, and each feature (photos, meal ideas, describe a meal, Ask) uses the local or the cloud AI you pin it to (`AI_ROUTE_*`; default local, so off until a local AI exists); reading a photo of a lab report (`AI_ROUTE_LABS`) is local or off only. Each person still opts in. Full list and recipes: [ai.md](ai.md), among them [a local AI and a cloud AI, both from the environment](ai.md#a-local-ai-and-a-cloud-ai-both-from-the-environment); a local Ollama: `deploy/compose.ai-ollama.yaml`. |
 | `AI_EVAL_REPORTS_DIR` | unset | A folder with the `*.json` reports `scripts/ai_eval.py` writes, mounted **read-only** (Quadlet `Volume=...:/ai-eval:ro,Z`, compose `volumes:`, Kubernetes `volumeMounts` with `readOnly: true`). Server administration → AI providers then says, per feature, whether the model in use passed the evaluation, and the start-up log warns about each one that failed or has no report. The mount recipes and what is read are in [ai.md](ai.md#how-well-each-ai-is-doing). |
 | `STT_BASE_URL`, `STT_MODEL`, `STT_API_KEY_FILE`, `AI_VOICE_ENABLED` | voice off | Speech to text for the Ask **microphone**: one OpenAI-compatible transcription server (`{STT_BASE_URL}/audio/transcriptions`, the base ends in `/v1`), its model name and, if it wants one, its key as a file. The address follows the AI rules: a LAN host must be in `AI_PRIVATE_HOSTS`. `AI_VOICE_ENABLED` (off by default; also in Server administration; needs Ask) switches the button on; each person agrees on first use. `STT_TIMEOUT_S` (60), `STT_DAILY_LIMIT` (100 per person per day) and `STT_MAX_AUDIO_BYTES` (1.5 MiB) tune it. Recordings are transcribed and deleted, never stored; the browser's own speech recognition is never used. A local container: `deploy/compose.stt-whisper.yaml`. See [ai.md](ai.md#voice-input-speech-to-text). |
-| `ASSISTANT_ENABLED` | `false` | Assistant access: each person may make personal tokens (Settings → Outside AI apps) for a chat assistant that reads their own food log and targets and, if the person ticks "Can also save food and recipes" for that token, saves food and recipes, and, if the person ticks "Also let it remember tastes" for that token, remembers likes and dislikes (at most 30 changes a day per token; never anything about treating a low). Also in Server administration → Server settings. Nothing leaves the server for it. See [assistant.md](assistant.md). |
+| `ASSISTANT_ENABLED` | `false` | Assistant access: each person may make personal tokens (Settings → Outside AI apps) for a chat assistant that reads their own food log and targets and, if the person checks "Can also save food and recipes" for that token, saves food and recipes, and, if the person checks "Also let it remember tastes" for that token, remembers likes and dislikes (at most 30 changes a day per token; never anything about treating a low). Also in Server administration → Server settings. Nothing leaves the server for it. See [assistant.md](assistant.md). |
 | `ASSISTANT_TOKENS_DIR`, `ASSISTANT_TOKENS_CAN_SAVE`, `ASSISTANT_TOKENS_CAN_REMEMBER` | unset, `false`, `false` | One assistant token per person set by the server, for a family assistant: a folder with one file per person, named by their username, each holding a `kha_` token. See [assistant.md](assistant.md#tokens-from-the-server-for-a-family-assistant). Env only. |
 | `TOKENS_ALLOW_NEVER_EXPIRING` | `true` | Whether a person may choose "Never (until you remove it)" when making a token for an outside AI app or a phone shortcut. Off: every new token expires after 30, 90 or 365 days; tokens made before keep working until they are removed. Also in Server administration → Server settings. |
 | `PUSH_ENABLED` | `false` | Phone shortcuts: each person may make device tokens (Settings → Account → Your data → Phone shortcuts) that an iPhone Shortcut uses to add weights and blood pressure readings to that person's own log at `POST /push/v1/body`. A token can only add: it reads nothing. Also in Server administration → Server settings. The phone must reach the server (home network or your VPN); a reverse proxy that lists paths needs `/push/v1/`. Nothing leaves the server for it. See [push.md](push.md). |
-| `SHARING_ENABLED` | `false` | The Care team: each person may add family, a caregiver or a dietitian with an account on this server, by user name or with a link. A Viewer reads the parts that were ticked (food log, lab results, weight and blood pressure, symptoms, activity and recovery) and never changes anything; a Care helper can also plan meals and use the shopping list. Either side can stop it at any time. Also in Server administration → Server settings → Care team. Nothing leaves the server for it. See [accounts.md](accounts.md#care-team). |
+| `SHARING_ENABLED` | `false` | The Care team: each person may add family, a caregiver or a dietitian with an account on this server, by user name or with a link. A Viewer reads the parts that were checked (food log, lab results, weight and blood pressure, symptoms, activity and recovery) and never changes anything; a Care helper can also plan meals and use the shopping list. Either side can stop it at any time. Also in Server administration → Server settings → Care team. Nothing leaves the server for it. See [accounts.md](accounts.md#care-team). |
 | `CARE_NOTES_ENABLED` | `false` | Notes from the Care team. Needs `SHARING_ENABLED`. A person can make someone on their Care team a Clinician, or turn on **Write notes for me**, and that person can write short notes the person reads in their own app. Only the two of them see a note. Notes never change any data, and the app does not check who someone is. Also in Server administration → Server settings → Care team. See [accounts.md](accounts.md#care-team). |
 | `DEVICES_ENABLED`, `DEVICES_SYNC_HOURS` | `false`, `4` | Withings and Whoop: each person may connect their own Withings scale or blood pressure monitor, or their Whoop strap, in Settings → Withings and Whoop, and the server fetches their data every `DEVICES_SYNC_HOURS` hours (1 to 24). Nothing about the person is sent to either company. Also in Server administration → Server settings → Withings and Whoop. Needs Withings or Whoop set up (next rows). See [devices.md](devices.md). |
 | `WITHINGS_ENABLED`, `WITHINGS_CLIENT_ID`, `WITHINGS_CLIENT_SECRET_FILE` | off | Your free Withings developer app ([setup](devices.md#set-it-up-server-owner)). Needs `PUBLIC_URL`; the app's return address is `<PUBLIC_URL>/api/devices/withings/callback`. The client secret **only as a file** (`WITHINGS_CLIENT_SECRET` stops the start). Env only, never changed in the app. The server then talks to `wbsapi.withings.net`. |
@@ -274,14 +274,14 @@ $EDITOR ~/.config/containers/systemd/kidney-health.container     # Image= (see b
 systemctl --user daemon-reload
 systemctl --user start kidney-health
 sudo loginctl enable-linger "$USER"
-systemctl --user enable --now podman-auto-update.timer               # daily pulls of the :0.71 tag
+systemctl --user enable --now podman-auto-update.timer               # daily pulls of the :0.72 tag
 ```
 
 **Which image to run.** Each GitHub release's notes carry the multi-arch index digest of that
-release. For a host managed from git (GitOps), pin it: `Image=ghcr.io/ksullivan86/kidney-health:0.71.0@sha256:<index digest>`
+release. For a host managed from git (GitOps), pin it: `Image=ghcr.io/ksullivan86/kidney-health:0.72.0@sha256:<index digest>`
 and drop `AutoUpdate=registry`; Renovate or Dependabot then open a change that bumps tag and digest
-together, which you review and apply, and `scripts/verify-image.sh 0.71.0` checks the signature and
-attestations of exactly that digest. The shipped unit instead tracks `:0.71` with `AutoUpdate=registry`
+together, which you review and apply, and `scripts/verify-image.sh 0.72.0` checks the signature and
+attestations of exactly that digest. The shipped unit instead tracks `:0.72` with `AutoUpdate=registry`
 (patch releases arrive on their own, breaking changes never do): simpler, with the pull happening
 outside your review.
 
@@ -412,7 +412,7 @@ the overlay's patches in your repository:
 ```yaml
 # kustomization.yaml in your GitOps repository
 resources:
-  - https://github.com/ksullivan86/kidney-health//deploy/k8s?ref=v0.71.0
+  - https://github.com/ksullivan86/kidney-health//deploy/k8s?ref=v0.72.0
   - httproute.yaml
 patches:
   - path: deployment-env.yaml
@@ -494,8 +494,8 @@ an `AI_PRIVATE_HOSTS` entry.
 
 ```bash
 kubectl label --dry-run=server --overwrite ns kidney-health pod-security.kubernetes.io/enforce=restricted   # no warnings
-scripts/verify-image.sh 0.71.0                 # prints the verified digest (also in the release notes)
-cd deploy/k8s-overlays/home && kustomize edit set image ghcr.io/ksullivan86/kidney-health=ghcr.io/ksullivan86/kidney-health:0.71.0@sha256:<digest>
+scripts/verify-image.sh 0.72.0                 # prints the verified digest (also in the release notes)
+cd deploy/k8s-overlays/home && kustomize edit set image ghcr.io/ksullivan86/kidney-health=ghcr.io/ksullivan86/kidney-health:0.72.0@sha256:<digest>
 ```
 
 `imagePullPolicy: IfNotPresent` plus a digest means a node never pulls something you did not verify.
@@ -674,18 +674,18 @@ podman run --rm --user 10001:10001 --entrypoint python \
   --secret kidney-secret-key,type=mount,target=secret_key,uid=10001,mode=0400 \
   -e SECRET_KEY_FILE=/run/secrets/secret_key \
   -v "$PWD/kidney-2026-10-01.db:/restore/kidney.db:ro,Z" \
-  ghcr.io/ksullivan86/kidney-health:0.71 -m app.admin restore-check /restore/kidney.db
+  ghcr.io/ksullivan86/kidney-health:0.72 -m app.admin restore-check /restore/kidney.db
 
 # 2. Stop the app, then copy the backup INTO the volume through SQLite (handles the WAL files).
 systemctl --user stop kidney-health          # compose: podman-compose -f deploy/compose.yaml stop
 podman run --rm --user 10001:10001 --entrypoint python \
   -v systemd-kidney-health:/data \
   -v "$PWD/kidney-2026-10-01.db:/restore/kidney.db:ro,Z" \
-  ghcr.io/ksullivan86/kidney-health:0.71 -c "import sqlite3; s=sqlite3.connect('file:/restore/kidney.db?mode=ro&immutable=1', uri=True); d=sqlite3.connect('/data/kidney.db'); s.backup(d); d.close(); s.close()"
+  ghcr.io/ksullivan86/kidney-health:0.72 -c "import sqlite3; s=sqlite3.connect('file:/restore/kidney.db?mode=ro&immutable=1', uri=True); d=sqlite3.connect('/data/kidney.db'); s.backup(d); d.close(); s.close()"
 
 # 3. Optional: sign everybody out of the restored copy (sessions in the backup become valid again).
 podman run --rm --user 10001:10001 --entrypoint python -v systemd-kidney-health:/data \
-  ghcr.io/ksullivan86/kidney-health:0.71 -m app.admin revoke-sessions --all
+  ghcr.io/ksullivan86/kidney-health:0.72 -m app.admin revoke-sessions --all
 systemctl --user start kidney-health
 ```
 
@@ -719,26 +719,26 @@ older one.
 
 ## Upgrades
 
-* **Pin the release digest** (`Image=...:0.71.0@sha256:<index digest>` from the release notes,
+* **Pin the release digest** (`Image=...:0.72.0@sha256:<index digest>` from the release notes,
   checked with `scripts/verify-image.sh`) and let Renovate or Dependabot propose the next one, or
-  **track `:0.71`** (patch releases, no breaking changes) with Quadlet `AutoUpdate=registry` and
+  **track `:0.72`** (patch releases, no breaking changes) with Quadlet `AutoUpdate=registry` and
   `podman-auto-update.timer`. Do not track `:latest` or `:edge` on a machine you care about: `:edge`
   follows every merge to `main`.
-* Before a minor upgrade (for example 0.70 → 0.71): take a backup, read the release notes, then change the tag. The minor
-  tag does not move to the next minor on its own: a host that tracks `:0.70` stays on 0.70.x until you change it to `:0.71`.
+* Before a minor upgrade (for example 0.71 → 0.72): take a backup, read the release notes, then change the tag. The minor
+  tag does not move to the next minor on its own: a host that tracks `:0.71` stays on 0.71.x until you change it to `:0.72`.
   Each step has its own section below, newest first.
 * Never mount the Podman or Docker socket into an "updater" container ([`security.md` §7](security.md#7-never-mount-the-container-engines-socket)).
 
-### From v0.27, v0.28, v0.29, v0.30, v0.31, v0.32, v0.33, v0.34, v0.35, v0.36, v0.37, v0.38, v0.39, v0.40, v0.41, v0.42, v0.43, v0.44, v0.47, v0.48, v0.49, v0.50, v0.51, v0.52, v0.53, v0.54, v0.55, v0.56, v0.57, v0.58, v0.59, v0.62, v0.63, v0.64, v0.66, v0.68, v0.69 or v0.70 to v0.71
+### From v0.27, v0.28, v0.29, v0.30, v0.31, v0.32, v0.33, v0.34, v0.35, v0.36, v0.37, v0.38, v0.39, v0.40, v0.41, v0.42, v0.43, v0.44, v0.47, v0.48, v0.49, v0.50, v0.51, v0.52, v0.53, v0.54, v0.55, v0.56, v0.57, v0.58, v0.59, v0.62, v0.63, v0.64, v0.66, v0.68, v0.69, v0.70 or v0.71 to v0.72
 
 Read **Upgrading from 0.27**, **0.28**, **0.29**, **0.30**, **0.31**, **0.32**, **0.33**, **0.34**, **0.35**, **0.36** and **0.37** in
 [CHANGELOG.md](../CHANGELOG.md) first, from the version you run.
 
-1. **Back up first** (`podman exec kidney-health python -m app.admin backup /data/before-0.71.0.db`, or your backup tool).
-   Schema steps 42 to 68 run at the first start. They add tables and columns. Step 58 also changes what happens to ticked
+1. **Back up first** (`podman exec kidney-health python -m app.admin backup /data/before-0.72.0.db`, or your backup tool).
+   Schema steps 42 to 68 run at the first start. They add tables and columns. Step 58 also changes what happens to checked
    shopping items: clearing them keeps them, off the list, for **Buy again**.
-2. **Change the tag** to `:0.71` (or a digest from the 0.71.0 release notes, checked with `scripts/verify-image.sh 0.71.0`).
-   The shipped files already say `:0.71`.
+2. **Change the tag** to `:0.72` (or a digest from the 0.72.0 release notes, checked with `scripts/verify-image.sh 0.72.0`).
+   The shipped files already say `:0.72`.
 3. **Nothing new is switched on.** Kitchen Wall stays off until `KITCHEN_ENABLED=true`, and `AI_ROUTE_ALLOW` is optional. If
    you have a cloud AI, `AI_CLOUD_VISION_MODEL=off` keeps meal photos away from it. If your reverse proxy lists the paths it
    passes on, add `/push/v1/kitchen/`.
@@ -828,7 +828,7 @@ Read **Upgrading from 0.20** in [CHANGELOG.md](../CHANGELOG.md#0210--2026-11-01)
 2. **Change the tag** from `:0.20` to `:0.21` (or a digest from the 0.21.0 release notes, checked with
    `scripts/verify-image.sh 0.21.0`). The shipped files already say `:0.21`.
 3. **Nothing new is switched on.** People choose the server's local or cloud AI only after you set
-   `AI_PERSON_ROUTE_CHOICE_ENABLED` and tick them in Server administration → People ([ai.md](ai.md)).
+   `AI_PERSON_ROUTE_CHOICE_ENABLED` and check them in Server administration → People ([ai.md](ai.md)).
 4. **Coming from 0.19 or older**, also follow [From v0.19 to v0.20](#from-v019-to-v020) and the sections after it.
 
 ### From v0.19 to v0.20
@@ -980,14 +980,14 @@ Read **Upgrading from 0.9** in [CHANGELOG.md](../CHANGELOG.md#0100--2026-10-29) 
 
 ### From v0.8 to v0.9
 
-A host on 0.8 goes straight to the current release: back up, change the tag to `:0.71` and follow this section and
+A host on 0.8 goes straight to the current release: back up, change the tag to `:0.72` and follow this section and
 [From v0.9 to v0.10](#from-v09-to-v010), [From v0.10 to v0.11](#from-v010-to-v011), [From v0.11 to v0.12](#from-v011-to-v012) and [From v0.12 to v0.13](#from-v012-to-v013). Schema steps 22 to 26 run at the first start.
 
 Read **Upgrading from 0.8** in [CHANGELOG.md](../CHANGELOG.md#090--2026-10-29) first.
 
 1. **Back up first** (`podman exec kidney-health python -m app.admin backup /data/before-0.9.0.db`, or your backup tool).
    Schema steps 22 (two-step sign-in) and 23 (passkeys) run at the first start. They add tables and change nothing that is there.
-2. **Change the tag** from `:0.8` to the current one (`:0.71`), as above.
+2. **Change the tag** from `:0.8` to the current one (`:0.72`), as above.
 3. **Nothing new is switched on.** Two-step sign-in and passkeys are each person's choice. "Admins must use two-step sign-in"
    is off until you turn it on (`AUTH_REQUIRE_TWO_STEP_ADMINS=true`, or the switch in Server settings).
 4. **For passkeys, set `PUBLIC_URL`** to the address people open. Browsers make passkeys only for a name over HTTPS, never for an
@@ -997,14 +997,14 @@ Read **Upgrading from 0.8** in [CHANGELOG.md](../CHANGELOG.md#090--2026-10-29) f
 
 ### From v0.7 to v0.8
 
-A host on 0.7 goes straight to the current release: back up, change the tag to `:0.71` and follow this section,
+A host on 0.7 goes straight to the current release: back up, change the tag to `:0.72` and follow this section,
 [From v0.8 to v0.9](#from-v08-to-v09), [From v0.9 to v0.10](#from-v09-to-v010), [From v0.10 to v0.11](#from-v010-to-v011), [From v0.11 to v0.12](#from-v011-to-v012) and [From v0.12 to v0.13](#from-v012-to-v013). Schema steps 22 to 26 run at the first start.
 
 Read **Upgrading from 0.7** in [CHANGELOG.md](../CHANGELOG.md#080--2026-10-28) first.
 
 1. **Back up first** (`podman exec kidney-health python -m app.admin backup /data/before-0.8.0.db`, or your backup tool).
    There is no schema step in this release, but a backup before every upgrade is the habit to keep.
-2. **Change the tag** from `:0.7` to the current one (`:0.71`), as above.
+2. **Change the tag** from `:0.7` to the current one (`:0.72`), as above.
 3. **Nothing new is switched on.** AI recipes are a new AI feature, `recipes`. It runs on the local AI by default
    (`AI_ROUTE_RECIPES=local`) and only for people who agree to Meal data. Cooking steps written by AI stay off until you set
    `AI_RECIPE_STEPS=true`, after a live run of `scripts/ai_eval.py`.
@@ -1013,7 +1013,7 @@ Read **Upgrading from 0.7** in [CHANGELOG.md](../CHANGELOG.md#080--2026-10-28) f
 
 ### From v0.6 to v0.7
 
-A host on 0.6 goes straight to the current release: back up, change the tag to `:0.71` and follow this section and
+A host on 0.6 goes straight to the current release: back up, change the tag to `:0.72` and follow this section and
 [From v0.7 to v0.8](#from-v07-to-v08). Schema step 21 runs at the first start.
 
 Read **Upgrading from 0.6** in [CHANGELOG.md](../CHANGELOG.md#070--2026-10-27) first.
@@ -1021,20 +1021,20 @@ Read **Upgrading from 0.6** in [CHANGELOG.md](../CHANGELOG.md#070--2026-10-27) f
 1. **Back up first** (`podman exec kidney-health python -m app.admin backup /data/before-0.7.0.db`, or your backup tool).
    The first start runs schema step 21: three columns on saved meals for recipes. A recipe that Ask or an assistant saved
    gets its servings and link copied from its note; no note changes.
-2. **Change the tag** from `:0.6` to the current one (`:0.71`), as above.
+2. **Change the tag** from `:0.6` to the current one (`:0.72`), as above.
 3. **Nothing new is switched on, and nothing needs a setting.** Recipes and "Fit to my targets" are part of meal guidance.
    Nothing is sent to an AI.
 
 ### From v0.5 to v0.6
 
-A host on 0.5 goes straight to the current release: back up, change the tag to `:0.71` and follow this section and
+A host on 0.5 goes straight to the current release: back up, change the tag to `:0.72` and follow this section and
 the newer sections above. Schema steps 20 and 21 run in one start.
 
 Read **Upgrading from 0.5** in [CHANGELOG.md](../CHANGELOG.md#060--2026-10-27) first.
 
 1. **Back up first** (`podman exec kidney-health python -m app.admin backup /data/before-0.6.0.db`, or your backup tool).
    The first start runs schema step 20: two columns on the AI provider list. The provider you have now keeps every setting.
-2. **Change the tag** from `:0.5` to the current one (`:0.71`), as above.
+2. **Change the tag** from `:0.5` to the current one (`:0.72`), as above.
 3. **Nothing new is switched on.** `AI_CLOUD_PROVIDER` and `AI_EVAL_REPORTS_DIR` do nothing until you set them.
 4. **If you ever ran with `AUTH_MODE=none`:** a start with a different `AUTH_MODE` than the last one revokes every assistant and
    phone-shortcut token. People make new ones in Settings.
@@ -1043,7 +1043,7 @@ Read **Upgrading from 0.5** in [CHANGELOG.md](../CHANGELOG.md#060--2026-10-27) f
 
 ### From v0.4 to v0.5
 
-A host on 0.4 goes straight to the current release: back up, change the tag to `:0.71` and follow this section and
+A host on 0.4 goes straight to the current release: back up, change the tag to `:0.72` and follow this section and
 the newer ones above. The schema steps of both upgrades run in one start.
 
 Read **Upgrading from 0.4** in [CHANGELOG.md](../CHANGELOG.md#050--2026-10-22) first; it lists every new setting.
@@ -1055,7 +1055,7 @@ Read **Upgrading from 0.4** in [CHANGELOG.md](../CHANGELOG.md#050--2026-10-22) f
 2. **Change the tag** from `:0.4` to `:0.5` (or a digest from the 0.5.0 release notes, checked with
    `scripts/verify-image.sh 0.5.0`) in your Quadlet unit, compose file or Kubernetes overlay. The shipped files already say `:0.5`.
 3. **Nothing new is switched on.** Phone shortcuts (`PUSH_ENABLED`) are off until an admin turns them on, and a token that lets an
-   assistant remember tastes exists only when a person ticks the box for it. The weight and blood pressure card on Today has no
+   assistant remember tastes exists only when a person checks the box for it. The weight and blood pressure card on Today has no
    switch: it shows for everyone, and nothing it holds leaves the server.
 4. **Behind your own Content-Security-Policy?** If a reverse proxy sets the CSP instead of the app, add the Trusted Types policy
    name `kh-pdf` to the list (`trusted-types kh-sw kh-xml kh-pdf`), or choosing a PDF lab report says "This browser cannot read a PDF
@@ -1063,7 +1063,7 @@ Read **Upgrading from 0.4** in [CHANGELOG.md](../CHANGELOG.md#050--2026-10-22) f
 
 ### From v0.3 to v0.4
 
-A host on 0.3 goes straight to the current release: take the backup, change the tag to the current one (`:0.71`) and follow this
+A host on 0.3 goes straight to the current release: take the backup, change the tag to the current one (`:0.72`) and follow this
 section and the newer ones above. The schema steps of both upgrades run in one start.
 
 Read **Upgrading from 0.3** in [CHANGELOG.md](../CHANGELOG.md#040--2026-10-22) first; it lists every new setting.
@@ -1071,8 +1071,8 @@ Read **Upgrading from 0.3** in [CHANGELOG.md](../CHANGELOG.md#040--2026-10-22) f
 1. **Back up first** (`podman exec kidney-health python -m app.admin backup /data/before-0.4.0.db`, or your backup tool).
    The first start runs schema steps 8 to 17 in one go, each in its own transaction; there is no automatic copy as there was for
    0.3, and a backup restores into the same or a newer version, never an older one.
-2. **Change the tag** from `:0.3` to the current one (`:0.71`, or a digest from the latest release notes, checked with
-   `scripts/verify-image.sh 0.71.0`) in your Quadlet unit, compose file or Kubernetes overlay. The shipped files say `:0.71`.
+2. **Change the tag** from `:0.3` to the current one (`:0.72`, or a digest from the latest release notes, checked with
+   `scripts/verify-image.sh 0.72.0`) in your Quadlet unit, compose file or Kubernetes overlay. The shipped files say `:0.72`.
    The image now runs Python 3.15 on the same Chainguard base.
 3. **Nothing new is switched on.** Assistant access, Ask, voice input, trusted saves and the cloud fallback are off until an admin
    turns them on; an upgraded server that already had a shared AI provider keeps every AI feature on the old rule (`any`) until an
@@ -1117,7 +1117,7 @@ Upgrading from v0.2 now goes straight to the current release: do the steps below
    * Set **`PUBLIC_URL`** (or `ALLOWED_HOSTS`) if people use a host name: unknown host names now get
      `400 Unknown host`. IP addresses and `localhost` keep working.
    * `--forwarded-allow-ips=*` is gone: list your proxy in `TRUSTED_PROXIES` ([`security.md` §4](security.md#4-proxy-trust-trusted_proxies-per-topology)).
-   * Tags: `:latest` now means "newest release", not "main"; `main` builds are `:edge`. Track the minor tag (`:0.71` now).
+   * Tags: `:latest` now means "newest release", not "main"; `main` builds are `:edge`. Track the minor tag (`:0.72` now).
    * `--userns=keep-id` is no longer recommended (see [User namespaces](#user-namespaces-keep-the-default)).
 4. **Accounts.** On first start the existing log becomes the admin's (user 1). If you used
    `APP_PASSWORD`, it becomes that admin's password (you are asked to change it if it is shorter

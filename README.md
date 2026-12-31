@@ -107,7 +107,7 @@ fill in **Profile**, press **Suggest targets**, check them with your care team, 
 invite the rest of the household from **Server administration** (the shield icon).
 
 Put HTTPS in front of the app ([docs/https.md](docs/https.md)) so phones can install it and use the
-camera. You can check that a release image is genuine with `scripts/verify-image.sh 0.71.0`
+camera. You can check that a release image is genuine with `scripts/verify-image.sh 0.72.0`
 ([SECURITY.md](SECURITY.md#verifying-the-image-before-you-run-it)). The full guide, with backups,
 upgrades and troubleshooting, is [docs/deployment.md](docs/deployment.md).
 
@@ -138,8 +138,8 @@ running a local AI model next to the app. See [docs/deployment.md](docs/deployme
 
 ### Upgrading
 
-1. Back up first: `podman exec kidney-health python -m app.admin backup /data/before-0.71.0.db`
-2. Change the image tag to `:0.71` and start it. The database updates itself.
+1. Back up first: `podman exec kidney-health python -m app.admin backup /data/before-0.72.0.db`
+2. Change the image tag to `:0.72` and start it. The database updates itself.
 
 This works from any version since 0.3, in one step. Nothing new is turned on for you. Read the
 "Upgrading from" notes in [CHANGELOG.md](CHANGELOG.md) for the versions you skip.
@@ -257,14 +257,14 @@ decisions from your diabetes care team. The food data comes from the USDA and, i
 Food Facts, which anyone can edit, so check labels and portions. Never delay or under-treat a low
 blood sugar because of a potassium or phosphorus number.
 
-## Licences
+## Licenses
 
 * **Code:** [PolyForm Noncommercial License 1.0.0](LICENSE). You can use, copy, change and share it
   for personal and other noncommercial use, for free. **Commercial use needs the author's written
   permission.**
 * **Handbook text** (`handbook/docs/`, `handbook/includes/`, `handbook/data/`):
   [CC BY-NC-SA 4.0](handbook/LICENSE). Clinics, charities and families may copy, print, translate and
-  adapt it for noncommercial use, with credit and under the same licence.
+  adapt it for noncommercial use, with credit and under the same license.
 * **Food data:** USDA FoodData Central is public domain (CC0 1.0). Open Food Facts data, when turned
   on, is under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/), and the app
   shows the credit with each product.

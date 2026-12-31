@@ -5,6 +5,19 @@ follows [semantic versioning](https://semver.org/) from 0.3.0 on; until then min
 the API. Security fixes are released as patch versions of the newest minor version
 ([SECURITY.md](SECURITY.md#supported-versions)).
 
+## 0.72.0 — 2026-12-31
+
+The screens now use American words.
+
+### Upgrading from 0.71 (read this first)
+
+There is no schema step. Change the image tag to `:0.72` and start it.
+
+### Changed
+
+* **American wording in the app, the handbook and the docs.** You "check" a box instead of ticking it, and it is "color", "canceled", "favorite" and
+  "centimeters". The best-before date in the pantry reads "Dec 31, 2026".
+
 ## 0.71.0 — 2026-12-31
 
 The same target on every screen.

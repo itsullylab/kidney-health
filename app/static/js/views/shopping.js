@@ -2,7 +2,7 @@
 
    A row of buttons picks the list. Each title is the name only (Home, Lake, Costco run) with one tag under it: Household or Just me
    (owner, 2026-12-19). Under it: the add box (suggestions from what was added before; the same item twice is merged), the rows by
-   aisle with who added them on a Household list, tick to cross off, and Clear ticked or Put ticked in the pantry. Every remove asks
+   aisle with who added them on a Household list, tick to cross off, and Clear checked or Move checked to pantry. Every remove asks
    first. "Add to my list" on the plan card below adds what the week's plan needs, less what the pantry has.
 
    The rules (aisle names, order) are js/engine/shopping.js. Text only, built with h(). */
@@ -303,8 +303,8 @@
     const extra = toPantry ? h('div', { class: 'make-take' }) : null;
     const where = toPantry ? KH.views.pantry.askWhere(extra, 'lists-pantry-at', 'The pantry at') : () => null;
     KH.confirm.inline(els.foot, trigger, {
-      message: toPantry ? `Add ${n} ticked ${n === 1 ? 'item' : 'items'} to the pantry and take ${n === 1 ? 'it' : 'them'} off the list?`
-        : `Take ${n} ticked ${n === 1 ? 'item' : 'items'} off the list?`,
+      message: toPantry ? `Add ${n} checked ${n === 1 ? 'item' : 'items'} to the pantry and take ${n === 1 ? 'it' : 'them'} off the list?`
+        : `Take ${n} checked ${n === 1 ? 'item' : 'items'} off the list?`,
       confirmText: toPantry ? 'Add to the pantry' : 'Clear',
       tone: toPantry ? 'primary' : 'danger',
       extra,
