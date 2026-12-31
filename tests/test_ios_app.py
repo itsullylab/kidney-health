@@ -543,6 +543,7 @@ def test_the_server_api_bridge_carries_only_its_allow_list():
         ("GET", "/push/v1/api/guidance/preferences"), ("PUT", "/push/v1/api/guidance/preferences/{food_id}"),
         ("DELETE", "/push/v1/api/guidance/preferences/{food_id}"),
         ("GET", "/push/v1/api/foods"), ("GET", "/push/v1/api/foods/{food_id}"),
+        ("GET", "/push/v1/api/foods/checks"), ("PUT", "/push/v1/api/foods/checks/{gtin}"),
         # the Care team's notes and suggestions for the person (owner, 2026-11-26); never sharing itself
         ("GET", "/push/v1/api/me/notes"), ("POST", "/push/v1/api/me/notes/{note_id}/read"), ("DELETE", "/push/v1/api/me/notes/{note_id}"),
         ("POST", "/push/v1/api/me/notes/{note_id}/replies"), ("PUT", "/push/v1/api/me/notes/{note_id}/replies/{reply_id}"),
@@ -553,13 +554,13 @@ def test_the_server_api_bridge_carries_only_its_allow_list():
     # a path placeholder is a row's id: digits only, matched segment by segment
     ids = re.search(r"idSegments: Set<Substring> = \[([^\]]+)\]", core)
     assert ids and re.findall(r'"\{(\w+)\}"', ids[1]) == ["food_id", "note_id", "reply_id", "suggestion_id", "item_id", "feedback_id", "screenshot_id", "batch_id", "prep_id", "cook_id", "row_id", "offer_id", "log_id",
-                                                             "invite_id", "ask_id", "home_id", "list_id"]
+                                                             "invite_id", "ask_id", "home_id", "list_id", "gtin"]
     assert 'if Route.idSegments.contains(w)' in core and '$0.matches(plain)' in core
     # a recipe's id in the person's recipe app is a Mealie slug or a number: letters, digits, - and _, at most 100
     assert 'slugSegments: Set<Substring> = ["{recipe_id}"]' in core and "(1...100).contains(g.count)" in core
     assert set(re.findall(r"\{[a-z_]+\}", "".join(p for _, p in listed))) == {"{food_id}", "{note_id}", "{reply_id}", "{suggestion_id}", "{item_id}",
                                                                               "{recipe_id}", "{feedback_id}", "{screenshot_id}", "{batch_id}", "{prep_id}", "{cook_id}", "{row_id}", "{offer_id}", "{log_id}",
-                                                                              "{invite_id}", "{ask_id}", "{home_id}", "{list_id}"}
+                                                                              "{invite_id}", "{ask_id}", "{home_id}", "{list_id}", "{gtin}"}
     from app.recipe_apps import RECIPE_ID
 
     assert RECIPE_ID == r"^[A-Za-z0-9_-]{1,100}$"  # the server's own rule for the same segment

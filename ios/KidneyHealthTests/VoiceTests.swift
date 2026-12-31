@@ -7,6 +7,8 @@ import XCTest
 
 @MainActor
 final class VoiceTests: XCTestCase {
+    private var lastStart = 0.0
+
     private func js(_ script: String) async throws -> String? {
         try await XCTUnwrap(PageBridge.shared.webView).callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .page) as? String
     }
@@ -20,15 +22,29 @@ final class VoiceTests: XCTestCase {
         let took = Date().timeIntervalSince(start)
         guard PageBridge.shared.ready else {
             let pages = ([view].compactMap { $0 } + onScreen()).map { "loading \($0.isLoading), progress \($0.estimatedProgress), \($0.url?.absoluteString ?? "no address")" }
-            XCTFail("\(which) did not start in \(Int(took)) s. Pages: \(pages)")
+            let app = ["active", "inactive", "background"][UIApplication.shared.applicationState.rawValue]
+            XCTFail("\(which) did not start in \(Int(took)) s. The app is \(app), the page before took \(Int(lastStart)) s. Pages: \(pages)")
             throw CancellationError()
         }
+        lastStart = took
         for _ in 0..<100 { // the log is read after the page has loaded
             if try await js("return String(!!(window.KHDevice && KHDevice.voice && KH.mock.local.on()));") == "true" { break }
             try await Task.sleep(nanoseconds: 100_000_000)
         }
         _ = try await js("await KH.request('PUT', '/api/device/setup', { done: true }); await KH.mock.local.flush(); return 'ok';")
         return took
+    }
+
+    /// Takes a page out of use. In the app only one page has the log, but here the old one stays open and saves for some seconds after its
+    /// start. The new page would then find the log changed by another page and refuse to save. So the old page saves what it has, and
+    /// nothing after that.
+    private func retire(_ page: WKWebView) async throws {
+        _ = try await page.callAsyncJavaScript("""
+            await KH.mock.local.flush();
+            IDBObjectStore.prototype.put = () => { throw new Error('This page is not in use any more.'); };
+            return 'ok';
+            """, arguments: [:], in: nil, contentWorld: .page)
+        PageBridge.shared.pageGone(page)
     }
 
     private func onScreen() -> [WKWebView] {
@@ -47,7 +63,7 @@ final class VoiceTests: XCTestCase {
         let own = try XCTUnwrap(PageBridge.shared.webView)
         PageBridge.shared.pageGone(WKWebView())
         XCTAssertTrue(PageBridge.shared.ready, "another page that went changes nothing")
-        PageBridge.shared.pageGone(own)
+        try await retire(own)
         page.start()
         let inFront = try await ready("a page with no screen", page.waiting?.view)
         XCTAssertTrue(PageBridge.shared.webView === page.waiting?.view)
@@ -71,7 +87,7 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(water, "Logged 8 fluid ounces of water, 237 milliliters.")
 
         // and a page started while the app is in the background, as Siri does it
-        PageBridge.shared.pageGone(try XCTUnwrap(PageBridge.shared.webView))
+        try await retire(try XCTUnwrap(PageBridge.shared.webView))
         let second = WebPage()
         second.start()
         let behind = try await ready("a page started in the background", second.waiting?.view)

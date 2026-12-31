@@ -143,7 +143,7 @@
   };
 
   // ---- marks on a food or a saved meal, one key each ----
-  const PREFIXES = ['like:', 'repeat:', 'again:', 'hide:'];
+  const PREFIXES = ['like:', 'repeat:', 'again:', 'hide:', 'check:'];
   const PREFERENCES = ['like', 'less', 'not_for_me', 'neutral'];
   const MAX_KEY = 1000;
   function foodName(ctx, food) {
@@ -198,23 +198,31 @@
     for (const [id, p] of api._foodPreferences()) { const n = N.byId.get(id); if (n) out.set(`like:${n}`, p.preference); }
     for (const id of listOf(api, 'repeat_ok_foods')) { const n = N.byId.get(id); if (n) out.set(`repeat:${n}`, true); }
     for (const id of listOf(api, 'repeat_ok_meals')) { const c = N.mealId.get(id); if (c) out.set(`again:${c}`, true); }
+    for (const r of api._checkRows(api._currentUser().id)) if (r.mark !== null) out.set(`check:${r.gtin}`, r.mark); // Open Food Facts foods checked against the label
     for (const key of listOf(api, 'hidden_usual_meals')) { const k = hideKey(N, key); if (k && k.length <= MAX_KEY) out.set(k, true); }
     return out;
   }
-  const isMark = (key) => PREFIXES.some((p) => key.startsWith(p)) && key.length <= MAX_KEY && !(key.startsWith('hide:') && !/^hide:(breakfast|lunch|dinner|snack):./.test(key));
+  const isMark = (key) => PREFIXES.some((p) => key.startsWith(p)) && key.length <= MAX_KEY && !(key.startsWith('check:') && !/^check:\d{14}$/.test(key)) && !(key.startsWith('hide:') && !/^hide:(breakfast|lunch|dinner|snack):./.test(key));
   // This device's id behind a mark, or null while its food or meal is not here.
   function target(N, key) {
     if (key.startsWith('hide:')) return hideHere(N, key);
     const rest = key.slice(key.indexOf(':') + 1);
+    if (key.startsWith('check:')) return rest; // by barcode, so the food need not be here yet
     const id = key.startsWith('again:') ? N.mealName.get(rest) : N.byName.get(rest);
     return id === undefined ? null : id;
   }
-  function setMark(ctx, key, id, v) {
+  function setMark(ctx, key, id, v, at) {
     const { api } = ctx;
     if (key.startsWith('like:')) {
       if (v === null) { api._foodPreferences().delete(id); return true; }
       if (!PREFERENCES.includes(v)) return false;
       try { api._storePreference(id, v, 'person'); return true; } catch (e) { return false; } // the list is full here
+    }
+    if (key.startsWith('check:')) {
+      if (v !== null && !M.foodChecks.goodMark(v)) return false;
+      api._keepCheck(api._currentUser().id, id, { mark: v, checked_at: at || new Date().toISOString() }); // when it was checked, so an older one never wins over a newer one on the server
+      if (KH.foodSource) KH.foodSource.forget();
+      return true;
     }
     const field = { repeat: 'repeat_ok_foods', again: 'repeat_ok_meals', hide: 'hidden_usual_meals' }[key.slice(0, key.indexOf(':'))];
     return setInList(api, field, id, v === true);
@@ -224,6 +232,22 @@
   const MARKER = 'kdl-icloud';
   const blank = () => ({ b: null, ok: null, set: {}, wait: {} });
   const digest = (set) => KH.rowVersions.digest(text(set));
+  // All settings share one record of at most 200 KB (CloudRules.maxData), and a check on a food takes about 200 bytes. So the newest checks
+  // go, up to half of that, and the rest stay on this device and its server. A check that is not in the record says nothing: only
+  // `v: null` takes one back. Every device picks the same ones, so none of them sends the record back and forth.
+  const MAX_CHECK_BYTES = 100 * 1024;
+  function carried(set) {
+    const out = {}; const marks = [];
+    for (const [key, item] of Object.entries(set)) if (key.startsWith('check:')) marks.push([key, item]); else out[key] = item;
+    marks.sort(([k1, a], [k2, b]) => (a.at === b.at ? (k1 < k2 ? -1 : 1) : a.at > b.at ? -1 : 1));
+    let room = MAX_CHECK_BYTES;
+    for (const [key, item] of marks) {
+      room -= key.length + JSON.stringify(item).length + 4; // letters and digits only: one byte each
+      if (room < 0) break;
+      out[key] = item;
+    }
+    return out;
+  }
   const after = (at) => { // later than the change it replaces, also when the other device's clock runs ahead
     const then = Date.parse(at || '');
     return new Date(Math.max(Date.now(), Number.isFinite(then) ? then + 1 : 0)).toISOString();
@@ -253,7 +277,7 @@
       if (id === null) continue; // its food is not on this device: what the other devices said stands
       if (wait[key]) { // it is now
         delete wait[key];
-        if (setMark(ctx, key, id, set[key].v)) ctx.changed += 1;
+        if (setMark(ctx, key, id, set[key].v, set[key].at)) ctx.changed += 1;
         continue;
       }
       note(key, marks.has(key) ? marks.get(key) : null);
@@ -273,7 +297,7 @@
       if (have && text(have.v) === text(v)) { have.at = item.at; continue; }
       if (isMark(key)) {
         const id = target(N, key);
-        if (id === null) S.wait[key] = 1; else if (!setMark(ctx, key, id, v)) continue; else delete S.wait[key];
+        if (id === null) S.wait[key] = 1; else if (!setMark(ctx, key, id, v, item.at)) continue; else delete S.wait[key];
       } else if (!KEYS[key].set(ctx.api, v)) continue;
       S.set[key] = { v, at: item.at };
       ctx.changed += 1;
@@ -281,12 +305,12 @@
     }
     S.b = version;
     // Nothing here that iCloud does not have: what is here now counts as sent.
-    const news = Object.entries(S.set).some(([key, item]) => !isDict(theirs[key]) || text(theirs[key].v) !== text(item.v));
-    S.ok = news ? null : digest(S.set);
+    const news = Object.entries(carried(S.set)).some(([key, item]) => !isDict(theirs[key]) || text(theirs[key].v) !== text(item.v));
+    S.ok = news ? null : digest(carried(S.set));
   }
-  const unsent = (st) => !!st.settings && Object.keys(st.settings.set).length > 0 && digest(st.settings.set) !== st.settings.ok;
+  const unsent = (st) => !!st.settings && Object.keys(st.settings.set).length > 0 && digest(carried(st.settings.set)) !== st.settings.ok;
   const waiting = (ctx) => { gather(ctx); return unsent(ctx.st); };
-  function record(ctx) { const S = ctx.st.settings; return { base: S.b, version: digest(S.set), row: { set: S.set } }; }
+  function record(ctx) { const S = ctx.st.settings; const set = carried(S.set); return { base: S.b, version: digest(set), row: { set } }; }
   // `b`: the version the next save is made on, null when iCloud has no such record. `ok`: the version of ours that iCloud has.
   function sent(ctx, b, ok = b) { Object.assign(ctx.st.settings, { b, ok }); }
 

@@ -119,6 +119,7 @@
         ai_audit: [],
         activity,
         food_preferences: prefs,
+        food_checks: this._checksOf ? this._checkRows(uid) : [], // schema step 79 (app/food_checks.py export_rows); the import skips it
         ai_usage: [],
         ai_consents: [],
         ai_provider: null,
