@@ -5,6 +5,25 @@ follows [semantic versioning](https://semver.org/) from 0.3.0 on; until then min
 the API. Security fixes are released as patch versions of the newest minor version
 ([SECURITY.md](SECURITY.md#supported-versions)).
 
+## 0.71.0 — 2026-12-31
+
+The same target on every screen.
+
+### Upgrading from 0.70 (read this first)
+
+There is no schema step. Change the image tag to `:0.71` and start it.
+
+### Fixed
+
+* **Plan and Trends use the day's own targets.** On a more active day, Today showed one target and Plan and Trends another. Now a day has the same target on
+  every screen, and "days over" on Trends, Today and the page for your visit counts each day against its own. Averages still compare with your
+  usual targets.
+* **Plan several days** plans each day against that day's own targets. It used the first day's for all of them.
+* **Ask** checks a meal against the same targets as Today.
+* **iPhone app.** Targets that change on another device, such as for an active day, show up with the next sync. It could take 15 minutes.
+* **A target to reach** ("at least") was missing from the day in a menu link and from a day shared with your Care team. It is there now.
+* The line under meal ideas says so when the day's targets differ from the usual ones in your profile.
+
 ## 0.70.0 — 2026-12-31
 
 Kitchen Wall follows who is in the household more closely.
